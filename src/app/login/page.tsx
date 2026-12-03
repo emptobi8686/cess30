@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { messageFromCode } from "@/lib/auth/messages";
+import { safeNextPath } from "@/lib/auth/safe-next";
 
 export const dynamic = "force-dynamic";
 
@@ -20,13 +21,15 @@ export default async function LoginPage(props: PageProps<"/login">) {
   } catch {
     // If Supabase is unconfigured or unreachable, render the login page normally.
   }
-  if (signedIn) redirect("/dashboard");
-
   const searchParams = await (props as { searchParams: SearchParams }).searchParams;
+  // Where to go after signing in: the page the visitor asked for, checked to stay on this site.
+  const next = safeNextPath(typeof searchParams?.next === "string" ? searchParams.next : null, "/dashboard");
+
+  if (signedIn) redirect(next);
 
   // Only allow-listed codes are rendered (BP-040).
   const error = messageFromCode(searchParams?.error);
   const message = messageFromCode(searchParams?.message);
 
-  return <LoginForm initialError={error} initialMessage={message} />;
+  return <LoginForm initialError={error} initialMessage={message} next={next} />;
 }

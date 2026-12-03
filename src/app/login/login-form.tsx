@@ -13,6 +13,8 @@ import { signInWithEmail, signInWithGoogle, isSupabaseConfigured } from "@/lib/a
 type Props = {
   initialError?: string | null;
   initialMessage?: string | null;
+  /** Safe same-site path to open after signing in (already checked by the page). */
+  next?: string;
 };
 
 function GoogleIcon({ className }: { className?: string }) {
@@ -38,7 +40,7 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-export function LoginForm({ initialError = null, initialMessage = null }: Props) {
+export function LoginForm({ initialError = null, initialMessage = null, next = "/dashboard" }: Props) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,7 +59,7 @@ export function LoginForm({ initialError = null, initialMessage = null }: Props)
     setIsGoogleSubmitting(true);
 
     try {
-      const { error: googleError } = await signInWithGoogle();
+      const { error: googleError } = await signInWithGoogle({ redirectTo: next });
       if (googleError) {
         setError(googleError.message);
         setIsGoogleSubmitting(false);
@@ -85,7 +87,7 @@ export function LoginForm({ initialError = null, initialMessage = null }: Props)
         return;
       }
 
-      router.push("/dashboard");
+      router.push(next);
     } catch {
       setError("Unable to sign in. Please check your network and credentials.");
       setIsEmailSubmitting(false);

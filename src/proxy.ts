@@ -2,19 +2,23 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveAccess, type CapabilityRow } from "@/lib/auth/access";
 import { routeAccessLevel, routeDecision } from "@/lib/auth/routes";
+import { loginRedirectPath } from "@/lib/auth/safe-next";
 
 const COOKIE_NAME = "blueprint-auth";
 
 /**
  * Coarse route guard (Next.js 16 `proxy` convention; `middleware` is deprecated).
- * Refreshes the Supabase session cookie, sends anonymous users to /login, and
- * applies the verification-state route policy from src/lib/auth/routes.ts.
+ * Refreshes the Supabase session cookie, sends anonymous users to /login (remembering
+ * the page they asked for), sends signed-in visitors of the home page to their
+ * dashboard, and applies the verification-state route policy from src/lib/auth/routes.ts.
  * Server actions, route handlers and RLS enforce access independently.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (routeAccessLevel(pathname) === "public") {
+  // The home page is public; only a visitor who already has a session cookie is checked.
+  const isHome = pathname === "/";
+  if (routeAccessLevel(pathname) === "public" && !(isHome && request.cookies.getAll().some((c) => c.name.startsWith(COOKIE_NAME)))) {
     return NextResponse.next();
   }
 
@@ -52,8 +56,12 @@ export async function proxy(request: NextRequest) {
     error,
   } = await supabase.auth.getUser();
 
+  if (isHome) {
+    return user && !error ? NextResponse.redirect(new URL("/dashboard", request.url)) : response;
+  }
+
   if (error || !user) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL(loginRedirectPath(pathname, request.nextUrl.search), request.url));
   }
 
   const isStaffArea = routeAccessLevel(pathname) === "staff" || routeAccessLevel(pathname) === "admin";
@@ -78,6 +86,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/dashboard/:path*",
     "/timetable/:path*",
     "/study-planner/:path*",
