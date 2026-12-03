@@ -21,3 +21,14 @@ export function safeNextPath(value: string | null, fallback: string): string {
   if (url.origin !== INTERNAL_ORIGIN) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
 }
+
+/**
+ * Where to send a signed-out visitor: the login page, remembering the page they asked
+ * for (BP-020 rules apply when it is read back through safeNextPath). The dashboard is
+ * already the default after sign-in, so it is not repeated in the address.
+ */
+export function loginRedirectPath(pathname: string, search: string): string {
+  const target = `${pathname}${search}`;
+  if (target === "/dashboard") return "/login";
+  return `/login?next=${encodeURIComponent(target)}`;
+}
