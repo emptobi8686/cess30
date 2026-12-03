@@ -30,6 +30,11 @@ describe("loginRedirectPath", () => {
     assert.equal(loginRedirectPath("/dashboard", ""), "/login");
   });
 
+  test("status pages are not worth returning to", () => {
+    assert.equal(loginRedirectPath("/suspended", ""), "/login");
+    assert.equal(loginRedirectPath("/access-denied", ""), "/login");
+  });
+
   test("the value it produces survives safeNextPath unchanged", () => {
     const next = new URL(loginRedirectPath("/admin/quests", "?status=pending"), "https://x.test").searchParams.get("next");
     assert.equal(safeNextPath(next, "/dashboard"), "/admin/quests?status=pending");

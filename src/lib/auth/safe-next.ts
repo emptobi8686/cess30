@@ -29,6 +29,7 @@ export function safeNextPath(value: string | null, fallback: string): string {
  */
 export function loginRedirectPath(pathname: string, search: string): string {
   const target = `${pathname}${search}`;
-  if (target === "/dashboard") return "/login";
+  // The dashboard is the default anyway; status pages are not worth returning to.
+  if (target === "/dashboard" || pathname === "/suspended" || pathname === "/access-denied") return "/login";
   return `/login?next=${encodeURIComponent(target)}`;
 }
