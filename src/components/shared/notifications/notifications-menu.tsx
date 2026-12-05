@@ -23,13 +23,18 @@ type NotificationSnapshot = {
   error: string | null;
 };
 
-export function NotificationsMenu() {
+/** `onUnreadCountChange` lets the shell mirror the count elsewhere (the Updates tab) without a second query. */
+export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange?: (count: number) => void } = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    onUnreadCountChange?.(unreadCount);
+  }, [unreadCount, onUnreadCountChange]);
 
   const loadNotifications = useCallback(async (): Promise<NotificationSnapshot> => {
     const supabase = createClient();

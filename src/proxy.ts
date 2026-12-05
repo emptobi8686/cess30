@@ -93,7 +93,6 @@ export const config = {
     "/announcements/:path*",
     "/quests/:path*",
     "/leaderboard/:path*",
-    "/library/:path*",
     "/tutorials/:path*",
     "/welcome/:path*",
     "/settings/:path*",

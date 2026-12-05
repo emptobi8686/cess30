@@ -18,6 +18,10 @@ const cases = [
   ["pending", "/quests", "/dashboard?locked=verification"],
   ["student", "/admin", "/access-denied"],
   ["admin", "/admin/quests", "/admin/quests"],
+  ["student", "/library", "/tutorials"],
+  ["student", "/library/00000000-0000-4000-8000-000000001000", "/tutorials"],
+  ["admin", "/admin/library", "/admin"],
+  ["admin", "/admin/library/new", "/admin"],
 ];
 const browser = await chromium.launch();
 let fails = 0;

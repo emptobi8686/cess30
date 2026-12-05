@@ -1,0 +1,49 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  STUDENT_SECTIONS,
+  sectionForPage,
+  sectionTabs,
+  studentPageForPath,
+} from "@/components/shared/student-nav";
+
+describe("student navigation", () => {
+  test("five destinations, in the order students see them", () => {
+    assert.deepEqual(
+      STUDENT_SECTIONS.map((s) => s.label),
+      ["Home", "Timetable", "Learn", "Progress", "Updates"]
+    );
+    assert.equal(STUDENT_SECTIONS.find((s) => s.label === "Learn")?.href, "/tutorials");
+  });
+
+  test("every existing page belongs to one section", () => {
+    assert.equal(sectionForPage("Overview"), "Home");
+    assert.equal(sectionForPage("Timetable"), "Timetable");
+    assert.equal(sectionForPage("Tutorials"), "Learn");
+    assert.equal(sectionForPage("Quests"), "Progress");
+    assert.equal(sectionForPage("Study Planner"), "Progress");
+    assert.equal(sectionForPage("Leaderboard"), "Progress");
+    assert.equal(sectionForPage("Notifications"), "Updates");
+    assert.equal(sectionForPage("Announcements"), "Updates");
+  });
+
+  test("account pages and retired Library belong to no section", () => {
+    assert.equal(sectionForPage("Settings"), null);
+    assert.equal(sectionForPage("Profile"), null);
+    assert.equal(sectionForPage("Library"), null);
+  });
+
+  test("Progress and Updates have tabs; the others do not", () => {
+    assert.deepEqual(sectionTabs("Progress").map((t) => t.label), ["My activity", "Study plan", "Leaderboard"]);
+    assert.deepEqual(sectionTabs("Updates").map((t) => t.label), ["Notifications", "Announcements"]);
+    assert.deepEqual(sectionTabs("Home"), []);
+  });
+
+  test("paths resolve to their page, for loading screens", () => {
+    assert.equal(studentPageForPath("/dashboard"), "Overview");
+    assert.equal(studentPageForPath("/quests"), "Quests");
+    assert.equal(studentPageForPath("/tutorials/abc"), "Tutorials");
+    assert.equal(studentPageForPath("/settings/profile"), "Settings");
+    assert.equal(studentPageForPath("/library"), "");
+  });
+});

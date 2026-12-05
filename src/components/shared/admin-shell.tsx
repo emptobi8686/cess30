@@ -16,7 +16,6 @@ import {
   UserRound,
   Users,
   UsersRound,
-  Library,
   PlayCircle,
 } from "lucide-react";
 import { useTransition } from "react";
@@ -45,7 +44,6 @@ const NAV_ICONS = {
   Quests: Trophy,
   Courses: BookOpen,
   Academic: GraduationCap,
-  Library: Library,
   Tutorials: PlayCircle,
   Staff: UsersRound,
 } as const;

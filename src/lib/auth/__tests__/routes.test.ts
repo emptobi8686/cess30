@@ -21,7 +21,6 @@ describe("routeAccessLevel", () => {
     ["/study-planner", "full"],
     ["/quests", "full"],
     ["/leaderboard", "full"],
-    ["/library", "full"],
     ["/tutorials", "full"],
     ["/admin", "staff"],
     ["/admin/quests", "staff"],

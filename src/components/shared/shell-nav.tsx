@@ -7,7 +7,13 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { siteConfig } from "@/config/site";
 import { cn } from "cn";
 
-export type ShellNavItem = { label: string; href: string; icon: ComponentType<{ className?: string }> };
+export type ShellNavItem = {
+  label: string;
+  href: string;
+  icon: ComponentType<{ className?: string }>;
+  /** Small count shown on the item (e.g. unread updates); hidden when 0. */
+  badge?: number;
+};
 
 /** One navigation row: shared by the student and admin sidebars and the slide-out menu. */
 export function NavLink({
@@ -82,8 +88,8 @@ export function MobileNavSheet({
 }
 
 /**
- * Bottom bar for phones and tablets: the four daily destinations one tap away, plus
- * "More" for everything else. Hidden on desktop, where the sidebar shows everything.
+ * Bottom bar for phones and tablets: every main destination one tap away (plus an
+ * optional "More" slot). Hidden on desktop, where the sidebar shows the same items.
  */
 export function BottomNav({
   items,
@@ -92,15 +98,16 @@ export function BottomNav({
 }: {
   items: ShellNavItem[];
   currentLabel: string;
-  more: ReactElement;
+  more?: ReactElement;
 }) {
+  const columns = items.length + (more ? 1 : 0);
   return (
     <nav
       aria-label="Quick"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
-        {items.map(({ label, href, icon: Icon }) => {
+      <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        {items.map(({ label, href, icon: Icon, badge }) => {
           const active = label === currentLabel;
           return (
             <li key={label}>
@@ -116,18 +123,24 @@ export function BottomNav({
               >
                 <span
                   className={cn(
-                    "flex h-7 w-12 items-center justify-center rounded-full transition-[background-color,transform] duration-(--duration-base) ease-(--ease-out)",
+                    "relative flex h-7 w-12 items-center justify-center rounded-full transition-[background-color,transform] duration-(--duration-base) ease-(--ease-out)",
                     active ? "bg-primary/12 scale-100" : "scale-95 group-active:scale-90"
                   )}
                 >
                   <Icon className="h-5 w-5" />
+                  {badge ? (
+                    <span className="absolute -top-1 right-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground tabular-nums">
+                      {badge > 99 ? "99+" : badge}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="truncate">{label}</span>
+                {badge ? <span className="sr-only">, {badge} unread</span> : null}
               </Link>
             </li>
           );
         })}
-        <li>{more}</li>
+        {more ? <li>{more}</li> : null}
       </ul>
     </nav>
   );
