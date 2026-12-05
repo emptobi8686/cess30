@@ -28,6 +28,8 @@ trap cleanup EXIT
 "${RUN_AS[@]}" "$PG_BIN/pg_ctl" -D "$WORK/data" -o "-p $PORT -k $WORK -c listen_addresses='' -c wal_level=logical" -l "$WORK/pg.log" -w start >/dev/null
 
 export PGHOST="$WORK" PGPORT="$PORT" PGUSER=postgres PGDATABASE=postgres PGOPTIONS="-c client_min_messages=warning"
+# Tests that also exercise supabase/rollback/*.sql (not visible to `supabase test db`).
+export BLUEPRINT_ROLLBACK_TESTS="${BLUEPRINT_ROLLBACK_TESTS:-1}"
 PSQL=(psql -X -q -v ON_ERROR_STOP=1)
 
 "${PSQL[@]}" -f "$ROOT/supabase/tests/local/supabase_shim.sql"

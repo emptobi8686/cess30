@@ -297,7 +297,7 @@ export function StudyPlannerContainer({
       {viewMode === "daily" && (
         <div className="space-y-4">
           {/* Day Navigation Bar */}
-          <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -343,9 +343,10 @@ export function StudyPlannerContainer({
 
             <input
               type="date"
+              aria-label="Go to date"
               value={selectedDate}
               onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-              className="text-xs rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground hidden sm:block"
+              className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground sm:w-auto"
             />
           </div>
 
@@ -529,7 +530,7 @@ export function StudyPlannerContainer({
                         }}
                         className={`rounded border p-1.5 text-[11px] cursor-pointer transition-colors ${
                           session.completed
-                            ? "border-border/60 bg-muted/20 line-through opacity-70"
+                            ? "border-border/60 bg-muted/20 text-muted-foreground line-through"
                             : "border-primary/40 bg-card hover:border-primary text-foreground"
                         }`}
                       >

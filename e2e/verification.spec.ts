@@ -4,6 +4,10 @@ import { hasSeededSupabase, signIn } from "./support/auth";
 test.describe("verification lifecycle (BP-007)", () => {
   test.skip(!hasSeededSupabase, "requires the seeded Supabase stack (E2E_SUPABASE=1)");
   test.describe.configure({ mode: "serial" });
+  // Peter goes pending → rejected → pending → verified, so the journey runs on one project.
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== "chromium-desktop", "state-changing journey runs on one project");
+  });
 
   const reason = "Matric number does not match the class list";
 
@@ -14,7 +18,7 @@ test.describe("verification lifecycle (BP-007)", () => {
     await row.getByLabel("Reason for rejection").fill(reason);
     await row.getByLabel("Confirm rejection").check();
     await row.getByRole("button", { name: "Reject" }).click();
-    await expect(row.getByRole("status")).toHaveText("Verification rejected.");
+    await expect(page.getByRole("status").filter({ hasText: "Verification rejected." })).toBeVisible();
   });
 
   test("student sees the reason and resubmits", async ({ page }) => {
@@ -31,7 +35,7 @@ test.describe("verification lifecycle (BP-007)", () => {
     const row = page.getByRole("row", { name: /Peter Pending/ });
     await row.getByLabel("Confirm approval").check();
     await row.getByRole("button", { name: "Approve" }).click();
-    await expect(row.getByRole("status")).toHaveText("Student verified.");
+    await expect(page.getByRole("status").filter({ hasText: "Student verified." })).toBeVisible();
 
     const student = await browser.newPage();
     await signIn(student, "pending@e2e.test");

@@ -22,23 +22,23 @@ function SessionCard({
       className={cn(
         "rounded-xl border p-3 transition-colors",
         cancelled
-          ? "border-border/50 bg-muted/30 opacity-60"
+          ? "border-dashed border-border bg-muted/30"
           : "border-border/80 bg-card hover:border-primary/30"
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-xs font-semibold text-primary">
+            <span className={cn("font-mono text-xs font-semibold", cancelled ? "text-muted-foreground" : "text-primary")}>
               {session.courses.course_code}
             </span>
             {cancelled && (
-              <Badge variant="destructive" className="text-[10px]">
+              <Badge variant="destructive" className="bg-background text-[10px]">
                 Cancelled
               </Badge>
             )}
           </div>
-          <p className={cn("mt-0.5 text-sm font-medium leading-tight", cancelled && "line-through")}>
+          <p className={cn("mt-0.5 text-sm font-medium leading-tight", cancelled && "text-muted-foreground line-through")}>
             {session.courses.course_title}
           </p>
         </div>
@@ -185,7 +185,7 @@ export function TodaySessionsList({
           className={cn(
             "flex items-center gap-3 rounded-xl border px-3 py-2.5",
             s.is_cancelled
-              ? "border-border/40 bg-muted/20 opacity-60"
+              ? "border-dashed border-border bg-muted/20"
               : "border-border/70 bg-card"
           )}
         >
@@ -195,7 +195,7 @@ export function TodaySessionsList({
             </span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className={cn("truncate text-sm font-medium", s.is_cancelled && "line-through")}>
+            <p className={cn("truncate text-sm font-medium", s.is_cancelled && "text-muted-foreground line-through")}>
               {s.courses.course_title}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -203,7 +203,7 @@ export function TodaySessionsList({
             </p>
           </div>
           {s.is_cancelled && (
-            <Badge variant="destructive" className="shrink-0 text-[10px]">
+            <Badge variant="destructive" className="shrink-0 bg-background text-[10px]">
               Cancelled
             </Badge>
           )}

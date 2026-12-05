@@ -56,14 +56,9 @@ export function securityHeaders(options: { supabaseUrl: string | undefined; prod
       value: buildCsp({
         supabaseUrl: options.supabaseUrl,
         development: !options.production,
-        // Library PDF previews: /api/library/{id}/file redirects to a signed Storage URL.
-        extraFrameSrc: [
-          "'self'",
-          ...(origins(options.supabaseUrl).http ? [origins(options.supabaseUrl).http as string] : []),
-          // Tutorials (P9): fixed embed templates only.
-          "https://www.youtube-nocookie.com",
-          "https://player.vimeo.com",
-        ],
+        // Tutorials (P9): fixed embed templates only. The Library PDF preview that also
+        // needed 'self' and Storage frames was retired (decision 0005).
+        extraFrameSrc: ["https://www.youtube-nocookie.com", "https://player.vimeo.com"],
         extraImgSrc: ["https://i.ytimg.com"],
       }),
     },

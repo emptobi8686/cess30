@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAnnouncedActionState } from "@/components/shared/action-toast";
 import { FormStatus } from "@/components/shared/form-status";
 import { useOfferingOptions } from "@/components/shared/audience-picker";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { IDLE_ACTION_STATE } from "@/lib/action-state";
 const SELECT = "h-8 rounded-lg border border-input bg-background px-2 text-xs";
 
 export function ReviewItemForm({ item }: { item: { id: string; item_type: string; label: string; suggested_level?: string } }) {
-  const [state, action, pending] = useActionState(resolveReviewItemAction, IDLE_ACTION_STATE);
+  const [state, action, pending] = useAnnouncedActionState(resolveReviewItemAction, IDLE_ACTION_STATE);
   const offerings = useOfferingOptions();
   const name = item.label || "item";
   return (
@@ -40,7 +41,7 @@ export function ReviewItemForm({ item }: { item: { id: string; item_type: string
         </Button>
       ) : null}
       <Button type="submit" name="decision" value="dismiss" size="sm" variant="ghost" disabled={pending} aria-label={`Dismiss ${name}`}>Dismiss</Button>
-      <FormStatus state={state} />
+      <FormStatus state={state} errorsOnly />
     </form>
   );
 }

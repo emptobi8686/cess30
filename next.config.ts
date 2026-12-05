@@ -1,10 +1,14 @@
 import type { NextConfig } from "next";
 import { supabaseImagePattern } from "./src/features/profile/avatar";
 import { securityHeaders } from "./src/lib/security/csp";
+import { RETIRED_ROUTE_REDIRECTS } from "./src/config/redirects";
 
 const avatarPattern = supabaseImagePattern(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return RETIRED_ROUTE_REDIRECTS.map((r) => ({ ...r }));
+  },
   async headers() {
     return [
       {

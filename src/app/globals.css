@@ -296,6 +296,9 @@ details.disclosure[open] > :not(summary) {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* No fade at all: a 0.01ms animation still holds its first frame (60% opacity)
+     until the browser paints, which is what reduced-motion users would see. */
+  .animate-page-enter,
   .count-up,
   .bp-grid,
   .bp-draw,

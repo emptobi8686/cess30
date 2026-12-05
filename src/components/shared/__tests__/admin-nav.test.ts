@@ -10,5 +10,9 @@ test("course representatives do not see verification or staff management", () =>
 });
 
 test("admins see everything", () => {
-  assert.equal(visibleAdminNav(true, { tutorials: true }).length, 10);
+  assert.equal(visibleAdminNav(true, { tutorials: true }).length, 9);
+});
+
+test("Library is retired from the admin menu (decision 0005)", () => {
+  assert.ok(!visibleAdminNav(true, { tutorials: true }).some((item) => (item.label as string) === "Library"));
 });

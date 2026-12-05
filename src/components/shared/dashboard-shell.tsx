@@ -1,26 +1,22 @@
 "use client";
 
-import { FEATURES } from "@/config/features";
 import { cohortLabel, type ShellAcademic } from "./cohort-label";
 
 import Image from "next/image";
 import Link from "next/link";
 import {
+  BellRing,
+  Briefcase,
   CalendarDays,
   ChevronDown,
-  LayoutGrid,
+  Home as HomeIcon,
   LogOut,
-  Medal,
-  Megaphone,
-  Menu,
-  NotebookPen,
-  Settings,
-  Trophy,
-  UserRound,
-  Library as LibraryIcon,
   PlayCircle,
+  Settings,
+  TrendingUp,
+  UserRound,
 } from "lucide-react";
-import { useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -35,87 +31,109 @@ import { siteConfig } from "@/config/site";
 import { signOut } from "@/app/actions/auth";
 import { cn } from "cn";
 import { NotificationsMenu } from "@/components/shared/notifications/notifications-menu";
-import { BottomNav, MobileNavSheet, NavLink, type ShellNavItem } from "@/components/shared/shell-nav";
+import { BottomNav, NavLink, type ShellNavItem } from "@/components/shared/shell-nav";
+import {
+  STUDENT_SECTIONS,
+  sectionForPage,
+  sectionTabs,
+  studentPageForPath,
+  type StudentSection,
+} from "@/components/shared/student-nav";
+import { createClient } from "@/lib/supabase/client";
 
-const navItems: ShellNavItem[] = [
-  { label: "Overview", href: "/dashboard", icon: LayoutGrid },
-  { label: "Timetable", href: "/timetable", icon: CalendarDays },
-  { label: "Study Planner", href: "/study-planner", icon: NotebookPen },
-  { label: "Announcements", href: "/announcements", icon: Megaphone },
-  { label: "Quests", href: "/quests", icon: Trophy },
-  { label: "Leaderboard", href: "/leaderboard", icon: Medal },
-  { label: "Library", href: "/library", icon: LibraryIcon },
-  ...(FEATURES.tutorials ? [{ label: "Tutorials", href: "/tutorials", icon: PlayCircle }] : []),
-  { label: "Settings", href: "/settings", icon: Settings },
-];
+const SECTION_ICONS: Record<StudentSection, ShellNavItem["icon"]> = {
+  Home: HomeIcon,
+  Timetable: CalendarDays,
+  Learn: PlayCircle,
+  Progress: TrendingUp,
+  Updates: BellRing,
+};
 
-/** The menu label for a student path ("/quests/x" → "Quests"), for loading screens. */
-export function studentLabelFor(pathname: string): string {
-  return navItems.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.label ?? "";
+function sectionItems(unread: number): ShellNavItem[] {
+  return STUDENT_SECTIONS.map(({ label, href }) => ({
+    label,
+    href,
+    icon: SECTION_ICONS[label],
+    badge: label === "Updates" ? unread : undefined,
+  }));
 }
 
-function SidebarNav({ currentLabel, academic }: { currentLabel: string; academic?: ShellAcademic }) {
+/** The page label for a student path ("/quests/x" → "Quests"), for loading screens. */
+export function studentLabelFor(pathname: string): string {
+  return studentPageForPath(pathname);
+}
+
+function SidebarNav({ section, unread, academic }: { section: StudentSection | null; unread: number; academic?: ShellAcademic }) {
   const cohort = cohortLabel(academic);
   return (
-    <aside className="hidden w-72 shrink-0 border-r border-border/80 bg-card/80 p-5 lg:block">
+    <aside className="hidden w-64 shrink-0 border-r border-border/80 bg-card/80 p-5 lg:block">
       <div className="flex items-center gap-3 border-b border-border/80 pb-5">
         <div className="relative h-11 w-11 overflow-hidden rounded-full border border-primary/20 bg-white shadow-sm">
           <Image src="/images/blueprint-logo.png" alt="BLUEPRINT logo" width={44} height={44} className="object-cover" priority />
         </div>
         <div>
-          <p className="text-[0.62rem] uppercase tracking-[0.26em] text-muted-foreground">Student portal</p>
           <p className="text-lg font-semibold text-foreground">{siteConfig.name}</p>
+          <p className="text-xs text-muted-foreground">Your Civil Engineering companion</p>
         </div>
       </div>
 
       <nav aria-label="Main" className="mt-6 space-y-1">
-        {navItems.map((item) => (
-          <NavLink key={item.label} item={item} active={item.label === currentLabel} />
+        {sectionItems(unread).map((item) => (
+          <NavLink key={item.label} item={item} active={item.label === section} />
         ))}
       </nav>
 
-      <div className="mt-8 rounded-2xl border border-dashed border-border bg-muted/30 p-4">
-        <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted-foreground">Your cohort</p>
-        {cohort ? <p className="mt-3 text-lg font-semibold text-foreground">{cohort}</p> : null}
+      <div className="mt-8 rounded-xl border border-dashed border-border bg-muted/30 p-4">
+        <p className="text-xs font-medium text-muted-foreground">Your cohort</p>
+        {cohort ? <p className="mt-2 text-base font-semibold text-foreground">{cohort}</p> : null}
         <p className="mt-1 text-sm text-muted-foreground">Civil Engineering</p>
       </div>
     </aside>
   );
 }
 
-/** Bottom bar destinations on phones and tablets; everything else sits under "More". */
-const quickItems = navItems.filter((item) => ["Overview", "Timetable", "Quests", "Library"].includes(item.label));
-
-function StudentBottomNav({ currentLabel }: { currentLabel: string }) {
-  const inMore = !quickItems.some((item) => item.label === currentLabel);
+/** Tabs inside a destination that groups several pages (Progress, Updates). */
+function SectionTabs({ section, page }: { section: StudentSection | null; page: string }) {
+  const tabs = sectionTabs(section);
+  if (tabs.length === 0) return null;
   return (
-    <BottomNav
-      items={quickItems}
-      currentLabel={currentLabel}
-      more={
-        <MobileNavSheet
-          items={navItems}
-          currentLabel={currentLabel}
-          trigger={
-            <button
-              type="button"
-              aria-label="More pages"
-              className={cn(
-                "group flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium",
-                "transition-colors duration-(--duration-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                inMore ? "text-primary" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full", inMore && "bg-primary/12")}>
-                <Menu className="h-5 w-5" />
-              </span>
-              More
-            </button>
-          }
-        />
-      }
-    />
+    <nav aria-label={`${section} sections`} className="-mb-px flex gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
+      {tabs.map((tab) => {
+        const active = tab.page === page;
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-(--duration-fast)",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
+}
+
+/** True when the signed-in user holds any staff role. Navigation only: every write is checked by the database. */
+function useHasWorkspace(): boolean {
+  const [hasWorkspace, setHasWorkspace] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void createClient()
+      .rpc("my_capabilities")
+      .then(({ data }) => {
+        if (active) setHasWorkspace(Array.isArray(data) && data.length > 0);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return hasWorkspace;
 }
 
 function ProfileMenu({
@@ -126,6 +144,7 @@ function ProfileMenu({
   avatarUrl?: string | null;
 }) {
   const [isPending, startTransition] = useTransition();
+  const hasWorkspace = useHasWorkspace();
 
   function handleSignOut() {
     startTransition(async () => {
@@ -136,12 +155,12 @@ function ProfileMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button type="button" variant="ghost" className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted" />}
+        render={<Button type="button" variant="ghost" aria-label={`Account menu for ${displayName ?? "Student"}`} className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted" />}
       >
           {avatarUrl ? (
             <Image
               src={avatarUrl}
-              alt="Profile"
+              alt=""
               className="h-8 w-8 rounded-full object-cover border border-border/60"
               width={32}
               height={32}
@@ -157,14 +176,31 @@ function ProfileMenu({
           </div>
           <ChevronDown className="h-4 w-4 text-muted-foreground" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" sideOffset={8}>
+      <DropdownMenuContent className="w-60" align="end" sideOffset={8}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>Account</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuItem className="gap-2" render={<Link href="/settings/profile" />}>
           <UserRound className="h-4 w-4" aria-hidden />
-          Profile &amp; settings
+          Profile and level
         </DropdownMenuItem>
+        <DropdownMenuItem className="gap-2" render={<Link href="/settings/notifications" />}>
+          <BellRing className="h-4 w-4" aria-hidden />
+          Notification settings
+        </DropdownMenuItem>
+        <DropdownMenuItem className="gap-2" render={<Link href="/settings" />}>
+          <Settings className="h-4 w-4" aria-hidden />
+          Settings and install app
+        </DropdownMenuItem>
+        {hasWorkspace ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="gap-2" render={<Link href="/admin" />}>
+              <Briefcase className="h-4 w-4" aria-hidden />
+              Workspace
+            </DropdownMenuItem>
+          </>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={handleSignOut}
@@ -188,12 +224,17 @@ export function DashboardShell({
   academic,
 }: {
   children: React.ReactNode;
+  /** The page's own label (e.g. "Quests"); the shell maps it to its destination. */
   currentLabel: string;
   displayName?: string;
   avatarUrl?: string | null;
   /** Level and session for the sidebar cohort card; omitted pages show the department only. */
   academic?: ShellAcademic;
 }) {
+  const [unread, setUnread] = useState(0);
+  const section = sectionForPage(currentLabel);
+  const title = section ?? currentLabel;
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a
@@ -203,7 +244,7 @@ export function DashboardShell({
         Skip to content
       </a>
       <div className="mx-auto flex max-w-[1600px]">
-        <SidebarNav currentLabel={currentLabel} academic={academic} />
+        <SidebarNav section={section} unread={unread} academic={academic} />
 
         <main className="flex min-h-screen min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-sm">
@@ -212,14 +253,15 @@ export function DashboardShell({
                 <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-primary/20 bg-white lg:hidden">
                   <Image src="/images/blueprint-logo.png" alt="" width={32} height={32} className="object-cover" />
                 </div>
-                <h1 className="truncate text-lg font-semibold text-foreground md:text-xl">{currentLabel}</h1>
+                <h1 className="truncate text-lg font-semibold text-foreground md:text-xl">{title}</h1>
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3">
-                <NotificationsMenu />
+                <NotificationsMenu onUnreadCountChange={setUnread} />
                 <ProfileMenu displayName={displayName} avatarUrl={avatarUrl} />
               </div>
             </div>
+            <SectionTabs section={section} page={currentLabel} />
           </header>
 
           <div
@@ -231,7 +273,7 @@ export function DashboardShell({
             {children}
           </div>
         </main>
-        <StudentBottomNav currentLabel={currentLabel} />
+        <BottomNav items={sectionItems(unread)} currentLabel={section ?? ""} />
       </div>
     </div>
   );

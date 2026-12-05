@@ -113,6 +113,14 @@ select tests.as_postgres();
 select is((select title from public.announcements where id = '00000000-0000-0000-0000-00000000a335'), 'Shared', 'shared announcement unchanged');
 
 -- The rollback restores the pre-E5 reads (everyone signed in reads published content).
+-- Rollback scripts live outside supabase/tests, which `supabase test db` (CI) cannot see;
+-- scripts/db-test-local.sh sets BLUEPRINT_ROLLBACK_TESTS=1 and runs these checks.
+\getenv rollback_tests BLUEPRINT_ROLLBACK_TESTS
+\if :{?rollback_tests}
+\else
+\set rollback_tests off
+\endif
+\if :rollback_tests
 \ir ../../rollback/037_audience_rls_down.sql
 select tests.authenticate_as(:'s200');
 select is((select count(*)::int from public.announcements where is_published), 6, 'after rollback: all published announcements readable');
@@ -122,6 +130,9 @@ select tests.authenticate_as(:'pend');
 select is((select count(*)::int from public.lecture_sessions), 2, 'after rollback: pending student reads every lecture again');
 select tests.as_postgres();
 select ok(exists (select 1 from pg_policies where tablename = 'announcements' and policyname = 'announcements_select_authenticated'), 'after rollback: old policy back');
+\else
+select skip('rollback scripts are checked by scripts/db-test-local.sh, not by supabase test db', 5);
+\endif
 
 select * from finish();
 rollback;

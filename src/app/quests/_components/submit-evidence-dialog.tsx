@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useAnnouncedActionState } from "@/components/shared/action-toast";
 import { Paperclip, X } from "lucide-react";
 import { Stamp } from "@/components/shared/stamp";
 import { Button } from "@/components/ui/button";
@@ -53,13 +54,14 @@ export function SubmitEvidenceDialog({
   questTitle: string;
   disabled: boolean;
 }) {
-  const [state, action, pending] = useActionState(uploadThenSubmit, IDLE_ACTION_STATE);
+  const [state, action, pending] = useAnnouncedActionState(uploadThenSubmit, IDLE_ACTION_STATE);
   const [fileName, setFileName] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   if (state.status === "success") {
-    return <Stamp label="Submitted" detail={state.message} />;
+    // The message itself is announced by ActionToast; the page refresh may replace this card.
+    return <Stamp label="Submitted" />;
   }
 
   function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {

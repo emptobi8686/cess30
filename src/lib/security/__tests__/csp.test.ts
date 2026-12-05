@@ -55,11 +55,11 @@ describe("securityHeaders", () => {
   });
 });
 
-describe("library PDF preview framing (P8)", () => {
-  test("app headers allow frames only from self and the project's Supabase storage", () => {
+describe("framing after the Library retirement (decision 0005)", () => {
+  test("no frames from the site itself or from Storage: only the tutorial players remain", () => {
     const headers = securityHeaders({ supabaseUrl: "https://x.supabase.co", production: true });
     const csp = headers.find((h) => h.key === "Content-Security-Policy")!.value;
-    assert.ok(directive(csp, "frame-src").startsWith("frame-src 'self' https://x.supabase.co"));
+    assert.equal(directive(csp, "frame-src"), "frame-src https://www.youtube-nocookie.com https://player.vimeo.com");
     assert.equal(directive(csp, "frame-ancestors"), "frame-ancestors 'none'");
   });
 });

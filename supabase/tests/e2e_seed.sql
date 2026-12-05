@@ -1,7 +1,8 @@
 -- E2E seed users for the CI Supabase stack (never run against production).
 -- Password for every account: Blueprint-e2e-2026!
 -- Accounts: verified, pending, rejected, suspended students; one admin (also a student);
--- placed (confirmed level 200) and carry (confirmed level 300) for the enrolment journey.
+-- placed (confirmed level 200) and carry (confirmed level 300) for the enrolment journey;
+-- waiting stays pending for access checks (the verification journey moves pending on).
 create extension if not exists pgcrypto with schema extensions;
 
 do $$
@@ -13,7 +14,8 @@ declare
     {"email":"suspended@e2e.test","name":"Sam Suspended","matric":"900000004","status":"suspended","admin":false},
     {"email":"admin@e2e.test","name":"Ada Admin","matric":"900000005","status":"verified","admin":true},
     {"email":"placed@e2e.test","name":"Paula Placed","matric":"900000006","status":"verified","admin":false},
-    {"email":"carry@e2e.test","name":"Carl Carryover","matric":"900000007","status":"verified","admin":false}
+    {"email":"carry@e2e.test","name":"Carl Carryover","matric":"900000007","status":"verified","admin":false},
+    {"email":"waiting@e2e.test","name":"Wendy Waiting","matric":"900000008","status":"pending","admin":false}
   ]';
   v_account jsonb;
   v_id uuid;
@@ -87,6 +89,17 @@ select 'Legacy level notice', 'Posted before levels existed.', 'level', p.id, tr
 from public.profiles p where p.matric_number = '900000005'
 and not exists (select 1 from public.announcements where title = 'Legacy level notice');
 select public.run_legacy_backfill();
+
+-- Profiles default to level 200, so the legacy backfill above gives a claimed level-200
+-- placement to every student. Vera stands for a verified student who has not chosen a level
+-- for this term yet (placement and level-isolation journeys), so remove hers.
+delete from public.migration_review_items
+where item_type = 'placement'
+  and entity_id in (select sp.id from public.student_placements sp
+                    join public.profiles p on p.id = sp.student_id
+                    where p.matric_number = '900000001');
+delete from public.student_placements
+where student_id = (select id from public.profiles where matric_number = '900000001');
 
 -- Library (P8): a published level-200 resource. Its file row exists for publishing rules;
 -- the storage object is not uploaded in CI, so the journey covers search, detail,
