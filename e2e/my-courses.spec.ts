@@ -13,7 +13,10 @@ test.describe("Timetable: My courses (W2)", () => {
     await expect(page.getByText("GET209")).toBeVisible();
   });
 
-  test("a student without a level is asked to choose one", async ({ page }) => {
+  test("a student without a level is asked to choose one", async ({ page }, info) => {
+    // Vera is the only seeded student without a level, and the placement journey
+    // (desktop project) gives her one, so check her before that, on desktop only.
+    test.skip(info.project.name !== "chromium-desktop", "depends on Vera having no level yet");
     await signIn(page, "verified@e2e.test");
     await page.goto("/timetable/courses");
     await expect(page.getByText("Choose your level first")).toBeVisible();
