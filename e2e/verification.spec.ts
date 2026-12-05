@@ -4,6 +4,10 @@ import { hasSeededSupabase, signIn } from "./support/auth";
 test.describe("verification lifecycle (BP-007)", () => {
   test.skip(!hasSeededSupabase, "requires the seeded Supabase stack (E2E_SUPABASE=1)");
   test.describe.configure({ mode: "serial" });
+  // Peter goes pending → rejected → pending → verified, so the journey runs on one project.
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== "chromium-desktop", "state-changing journey runs on one project");
+  });
 
   const reason = "Matric number does not match the class list";
 

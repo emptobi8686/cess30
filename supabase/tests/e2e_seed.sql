@@ -1,7 +1,8 @@
 -- E2E seed users for the CI Supabase stack (never run against production).
 -- Password for every account: Blueprint-e2e-2026!
 -- Accounts: verified, pending, rejected, suspended students; one admin (also a student);
--- placed (confirmed level 200) and carry (confirmed level 300) for the enrolment journey.
+-- placed (confirmed level 200) and carry (confirmed level 300) for the enrolment journey;
+-- waiting stays pending for access checks (the verification journey moves pending on).
 create extension if not exists pgcrypto with schema extensions;
 
 do $$
@@ -13,7 +14,8 @@ declare
     {"email":"suspended@e2e.test","name":"Sam Suspended","matric":"900000004","status":"suspended","admin":false},
     {"email":"admin@e2e.test","name":"Ada Admin","matric":"900000005","status":"verified","admin":true},
     {"email":"placed@e2e.test","name":"Paula Placed","matric":"900000006","status":"verified","admin":false},
-    {"email":"carry@e2e.test","name":"Carl Carryover","matric":"900000007","status":"verified","admin":false}
+    {"email":"carry@e2e.test","name":"Carl Carryover","matric":"900000007","status":"verified","admin":false},
+    {"email":"waiting@e2e.test","name":"Wendy Waiting","matric":"900000008","status":"pending","admin":false}
   ]';
   v_account jsonb;
   v_id uuid;
