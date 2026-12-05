@@ -18,8 +18,8 @@ test.describe("course management (BP-030)", () => {
     await row.locator("summary").click();
     await row.getByLabel("Title").fill("Structural Analysis I (revised)");
     await row.getByRole("button", { name: "Save changes" }).click();
-    await expect(row.getByRole("status").first()).toHaveText("Course saved.");
+    await expect(row.getByRole("status").filter({ hasText: "Course saved." })).toBeVisible();
     await row.getByRole("button", { name: "Archive" }).click();
-    await expect(row.getByRole("status").first()).toHaveText("Course archived.");
+    await expect(row.getByRole("status").filter({ hasText: "Course archived." })).toBeVisible();
   });
 });

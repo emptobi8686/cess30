@@ -343,6 +343,7 @@ export function StudyPlannerContainer({
 
             <input
               type="date"
+              aria-label="Go to date"
               value={selectedDate}
               onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
               className="text-xs rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground hidden sm:block"

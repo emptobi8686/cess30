@@ -155,7 +155,7 @@ function ProfileMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button type="button" variant="ghost" aria-label="Account" className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted" />}
+        render={<Button type="button" variant="ghost" aria-label={`Account menu for ${displayName ?? "Student"}`} className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted" />}
       >
           {avatarUrl ? (
             <Image

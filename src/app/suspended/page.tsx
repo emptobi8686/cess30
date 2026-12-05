@@ -13,7 +13,7 @@ export default function SuspendedPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <ShieldAlert className="h-5 w-5" aria-hidden />
           </div>
-          <CardTitle className="text-2xl">Account suspended</CardTitle>
+          <CardTitle className="text-2xl"><h1>Account suspended</h1></CardTitle>
           <CardDescription>
             Your BLUEPRINT access has been suspended by an administrator. Contact your
             course representative if you believe this is a mistake.
