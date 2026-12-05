@@ -140,7 +140,7 @@ export function StudySessionCard({
               ) : null}
 
               {session.reminder_preference && session.reminder_preference !== "none" ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/80">
+                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                   <Bell className="h-3 w-3" />
                   {REMINDER_LABELS[session.reminder_preference]}
                 </span>

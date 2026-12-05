@@ -530,7 +530,7 @@ export function StudyPlannerContainer({
                         }}
                         className={`rounded border p-1.5 text-[11px] cursor-pointer transition-colors ${
                           session.completed
-                            ? "border-border/60 bg-muted/20 line-through opacity-70"
+                            ? "border-border/60 bg-muted/20 text-muted-foreground line-through"
                             : "border-primary/40 bg-card hover:border-primary text-foreground"
                         }`}
                       >

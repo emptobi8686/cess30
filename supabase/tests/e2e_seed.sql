@@ -88,6 +88,17 @@ from public.profiles p where p.matric_number = '900000005'
 and not exists (select 1 from public.announcements where title = 'Legacy level notice');
 select public.run_legacy_backfill();
 
+-- Profiles default to level 200, so the legacy backfill above gives a claimed level-200
+-- placement to every student. Vera stands for a verified student who has not chosen a level
+-- for this term yet (placement and level-isolation journeys), so remove hers.
+delete from public.migration_review_items
+where item_type = 'placement'
+  and entity_id in (select sp.id from public.student_placements sp
+                    join public.profiles p on p.id = sp.student_id
+                    where p.matric_number = '900000001');
+delete from public.student_placements
+where student_id = (select id from public.profiles where matric_number = '900000001');
+
 -- Library (P8): a published level-200 resource. Its file row exists for publishing rules;
 -- the storage object is not uploaded in CI, so the journey covers search, detail,
 -- bookmarks, reports and access denial (404), not the signed download itself.

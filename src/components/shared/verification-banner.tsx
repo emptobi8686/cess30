@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { useAnnouncedActionState } from "@/components/shared/action-toast";
 import { AlertCircle, Clock, Loader2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -144,7 +145,8 @@ function RejectedBanner({
   matricNumber: string;
   rejectionReason: string | null;
 }) {
-  const [state, formAction, isPending] = useActionState(
+  // The banner is replaced once the request succeeds, so success is announced app-wide.
+  const [state, formAction, isPending] = useAnnouncedActionState(
     requestReverificationAction,
     IDLE_ACTION_STATE
   );
@@ -180,11 +182,8 @@ function RejectedBanner({
             {isPending ? "Resubmitting…" : "Resubmit for review"}
           </Button>
         </form>
-        {state.message ? (
-          <p
-            role="status"
-            className={state.status === "error" ? "mt-2 text-xs text-destructive" : "mt-2 text-xs text-primary"}
-          >
+        {state.status === "error" && state.message ? (
+          <p role="status" className="mt-2 text-xs text-destructive">
             {state.message}
           </p>
         ) : null}
