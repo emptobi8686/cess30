@@ -69,7 +69,7 @@ test.describe("rejected quest can be resubmitted (W2)", () => {
     await row.getByPlaceholder("Reason (12+ characters)").fill("The sketch is missing a scale bar.");
     await row.getByLabel("Confirm rejection").check();
     await row.getByRole("button", { name: "Reject" }).click();
-    await expect(row.getByText("Submission rejected.")).toBeVisible();
+    await expect(row).toHaveCount(0);
   });
 
   test("student sees the reason and resubmits", async ({ page }) => {
