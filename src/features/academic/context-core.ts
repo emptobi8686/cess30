@@ -21,7 +21,7 @@ export function toAcademicContext(
   return {
     sessionLabel: labels?.session ?? null,
     semesterLabel: labels?.semester ?? null,
-    levelCode: status === "none" ? null : (row?.level_code ?? null),
+    levelCode: status === "confirmed" ? (row?.level_code ?? null) : null,
     placementStatus: status,
     offeringIds: enrolments.map((e) => e.offering_id),
   };
