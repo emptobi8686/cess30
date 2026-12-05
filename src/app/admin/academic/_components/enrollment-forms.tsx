@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAnnouncedActionState } from "@/components/shared/action-toast";
 import { FormStatus } from "@/components/shared/form-status";
 import { Button } from "@/components/ui/button";
 import { dropEnrollmentAction, enrollLevelCoreAction, enrollStudentAction } from "@/features/academic/actions";
@@ -20,7 +21,7 @@ export function EnrollLevelForm({ semesterId, levelCode }: { semesterId: string;
 }
 
 export function EnrollStudentForm({ studentId, offeringId, label }: { studentId: string; offeringId: string; label: string }) {
-  const [state, action, pending] = useActionState(enrollStudentAction, IDLE_ACTION_STATE);
+  const [state, action, pending] = useAnnouncedActionState(enrollStudentAction, IDLE_ACTION_STATE);
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="studentId" value={studentId} />
@@ -32,7 +33,7 @@ export function EnrollStudentForm({ studentId, offeringId, label }: { studentId:
         <option value="core">Core</option>
       </select>
       <Button type="submit" size="sm" variant="outline" disabled={pending} aria-label={`Enrol ${label}`}>Enrol</Button>
-      <FormStatus state={state} />
+      <FormStatus state={state} errorsOnly />
     </form>
   );
 }

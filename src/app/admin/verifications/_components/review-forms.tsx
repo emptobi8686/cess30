@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useAnnouncedActionState } from "@/components/shared/action-toast";
 import { CheckCircle2, RotateCcw, ShieldOff, ShieldCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,8 +12,9 @@ import {
 import { IDLE_ACTION_STATE, type ActionState } from "@/features/verification/action-state";
 import type { VerificationStatus } from "@/types";
 
+/** Errors only: success is announced by ActionToast, since the row may leave the queue. */
 function StatusMessage({ state }: { state: ActionState }) {
-  if (!state.message) return null;
+  if (!state.message || state.status !== "error") return null;
   return (
     <p
       role="status"
@@ -34,7 +35,7 @@ function ConfirmBox({ id, label }: { id: string; label: string }) {
 }
 
 function ApproveForm({ profileId, hasMatric }: { profileId: string; hasMatric: boolean }) {
-  const [state, action, pending] = useActionState(approveVerificationAction, IDLE_ACTION_STATE);
+  const [state, action, pending] = useAnnouncedActionState(approveVerificationAction, IDLE_ACTION_STATE);
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="profileId" value={profileId} />
@@ -53,7 +54,7 @@ function ApproveForm({ profileId, hasMatric }: { profileId: string; hasMatric: b
 }
 
 function RejectForm({ profileId }: { profileId: string }) {
-  const [state, action, pending] = useActionState(rejectVerificationAction, IDLE_ACTION_STATE);
+  const [state, action, pending] = useAnnouncedActionState(rejectVerificationAction, IDLE_ACTION_STATE);
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="profileId" value={profileId} />
@@ -94,7 +95,7 @@ function StatusChangeForm({
   icon: React.ReactNode;
   destructive?: boolean;
 }) {
-  const [state, action, pending] = useActionState(changeVerificationStatusAction, IDLE_ACTION_STATE);
+  const [state, action, pending] = useAnnouncedActionState(changeVerificationStatusAction, IDLE_ACTION_STATE);
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="profileId" value={profileId} />

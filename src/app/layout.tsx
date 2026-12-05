@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ActionToast } from "@/components/shared/action-toast";
 import { PwaInstallProvider } from "@/components/shared/pwa-install-provider";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <PwaInstallProvider>
           <TooltipProvider>{children}</TooltipProvider>
+          <ActionToast />
         </PwaInstallProvider>
       </body>
     </html>

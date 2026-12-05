@@ -14,7 +14,7 @@ test.describe("verification lifecycle (BP-007)", () => {
     await row.getByLabel("Reason for rejection").fill(reason);
     await row.getByLabel("Confirm rejection").check();
     await row.getByRole("button", { name: "Reject" }).click();
-    await expect(row.getByRole("status")).toHaveText("Verification rejected.");
+    await expect(page.getByRole("status").filter({ hasText: "Verification rejected." })).toBeVisible();
   });
 
   test("student sees the reason and resubmits", async ({ page }) => {
@@ -31,7 +31,7 @@ test.describe("verification lifecycle (BP-007)", () => {
     const row = page.getByRole("row", { name: /Peter Pending/ });
     await row.getByLabel("Confirm approval").check();
     await row.getByRole("button", { name: "Approve" }).click();
-    await expect(row.getByRole("status")).toHaveText("Student verified.");
+    await expect(page.getByRole("status").filter({ hasText: "Student verified." })).toBeVisible();
 
     const student = await browser.newPage();
     await signIn(student, "pending@e2e.test");

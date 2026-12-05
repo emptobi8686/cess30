@@ -5,7 +5,10 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  // Against the seeded database, specs share one dataset and some change it (a new
+  // current term, a confirmed placement), so they run one at a time there.
+  fullyParallel: !process.env.E2E_SUPABASE,
+  workers: process.env.E2E_SUPABASE ? 1 : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["html", { open: "never" }], ["list"]] : "list",
   use: { baseURL, trace: "off" },

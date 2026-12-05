@@ -297,7 +297,7 @@ export function StudyPlannerContainer({
       {viewMode === "daily" && (
         <div className="space-y-4">
           {/* Day Navigation Bar */}
-          <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -346,7 +346,7 @@ export function StudyPlannerContainer({
               aria-label="Go to date"
               value={selectedDate}
               onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-              className="text-xs rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground hidden sm:block"
+              className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground sm:w-auto"
             />
           </div>
 
