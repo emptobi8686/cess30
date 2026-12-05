@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { hasSeededSupabase, signIn } from "./support/auth";
 
-// Seed: Paula Placed is confirmed at level 200 and GET209 is offered to 200; Vera has no level.
+// Seed: Paula Placed is confirmed at level 200 and GET209 is offered to 200; Vera has no
+// placement for the current session (the seed removes hers).
 test.describe("Timetable: My courses (W2)", () => {
   test.skip(!hasSeededSupabase, "requires the seeded Supabase stack (E2E_SUPABASE=1)");
 
@@ -13,9 +14,9 @@ test.describe("Timetable: My courses (W2)", () => {
   });
 
   test("a student without a level is asked to choose one", async ({ page }) => {
-    await signIn(page, "pending@e2e.test");
+    await signIn(page, "verified@e2e.test");
     await page.goto("/timetable/courses");
     await expect(page.getByText("Choose your level first")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Choose your level" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Choose your level" })).toHaveAttribute("href", "/settings/profile");
   });
 });

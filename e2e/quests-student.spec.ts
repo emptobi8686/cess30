@@ -69,7 +69,10 @@ test.describe("rejected quest can be resubmitted (W2)", () => {
     await row.getByPlaceholder("Reason (12+ characters)").fill("The sketch is missing a scale bar.");
     await row.getByLabel("Confirm rejection").check();
     await row.getByRole("button", { name: "Reject" }).click();
+    // Once reviewed, the submission leaves the pending list and is listed under Rejected.
     await expect(row).toHaveCount(0);
+    await admin.goto("/admin/quests?status=rejected");
+    await expect(admin.getByRole("row").filter({ hasText: title })).toContainText("The sketch is missing a scale bar.");
   });
 
   test("student sees the reason and resubmits", async ({ page }) => {

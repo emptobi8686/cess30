@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Sparkles } from "lucide-react";
 
@@ -22,9 +22,10 @@ export function EmptyState({ title, description, action }: EmptyStateProps) {
       <CardContent className="space-y-4 pb-6 text-center">
         <p className="text-sm leading-6 text-muted-foreground">{description}</p>
         {action ? (
-          <Button variant="outline" nativeButton={false} render={<Link href={action.href} />}>
+          // A plain link styled as a button: it navigates, so it is announced as a link.
+          <Link href={action.href} className={buttonVariants({ variant: "outline" })}>
             {action.label}
-          </Button>
+          </Link>
         ) : null}
       </CardContent>
     </Card>
