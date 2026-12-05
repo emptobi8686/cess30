@@ -1,0 +1,21 @@
+import { expect, test } from "@playwright/test";
+import { hasSeededSupabase, signIn } from "./support/auth";
+
+// Seed: Paula Placed is confirmed at level 200 and GET209 is offered to 200; Vera has no level.
+test.describe("Timetable: My courses (W2)", () => {
+  test.skip(!hasSeededSupabase, "requires the seeded Supabase stack (E2E_SUPABASE=1)");
+
+  test("a placed student sees their level's courses", async ({ page }) => {
+    await signIn(page, "placed@e2e.test");
+    await page.goto("/timetable/courses");
+    await expect(page.getByRole("heading", { name: "My courses", level: 1 })).toBeVisible();
+    await expect(page.getByText("GET209")).toBeVisible();
+  });
+
+  test("a student without a level is asked to choose one", async ({ page }) => {
+    await signIn(page, "verified@e2e.test");
+    await page.goto("/timetable/courses");
+    await expect(page.getByText("Choose your level first")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Choose your level" })).toHaveAttribute("href", "/settings/profile");
+  });
+});

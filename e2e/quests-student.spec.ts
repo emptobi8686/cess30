@@ -34,3 +34,56 @@ test.describe("student quest submission and cancellation (BP-009, BP-029)", () =
     await expect(page.getByRole("button", { name: "Submit evidence" }).first()).toBeVisible();
   });
 });
+
+test.describe("rejected quest can be resubmitted (W2)", () => {
+  test.skip(!hasSeededSupabase, "requires the seeded Supabase stack (E2E_SUPABASE=1)");
+  test.describe.configure({ mode: "serial" });
+
+  const title = `E2E resubmit quest ${Date.now()}`;
+
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== "chromium-desktop", "state-changing journey runs on one project");
+  });
+
+  test("admin publishes, student submits, admin rejects", async ({ browser }) => {
+    const admin = await browser.newPage();
+    await signIn(admin, "admin@e2e.test");
+    await admin.goto("/admin/quests");
+    await admin.getByLabel("Title", { exact: true }).first().fill(title);
+    await admin.getByLabel("Description").first().fill("Upload a photo of your site sketch.");
+    await admin.getByRole("button", { name: "Add", exact: true }).first().click();
+    await admin.getByRole("button", { name: "Create quest" }).click();
+    await expect(admin.getByRole("status").first()).toContainText("created");
+
+    const student = await browser.newPage();
+    await signIn(student, "verified@e2e.test");
+    await student.goto("/quests");
+    const card = student.locator("div", { hasText: title }).filter({ has: student.getByRole("button", { name: "Submit evidence" }) }).last();
+    await card.getByRole("button", { name: "Submit evidence" }).click();
+    await student.getByLabel("Or paste a link").fill("https://drive.google.com/e2e-first-attempt");
+    await student.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(student.getByRole("status").first()).toContainText("Evidence submitted");
+
+    await admin.goto("/admin/quests?status=pending");
+    const row = admin.getByRole("row").filter({ hasText: title });
+    await row.getByPlaceholder("Reason (12+ characters)").fill("The sketch is missing a scale bar.");
+    await row.getByLabel("Confirm rejection").check();
+    await row.getByRole("button", { name: "Reject" }).click();
+    await expect(row.getByText("Submission rejected.")).toBeVisible();
+  });
+
+  test("student sees the reason and resubmits", async ({ page }) => {
+    await signIn(page, "verified@e2e.test");
+    await page.goto("/quests");
+    const card = page.locator("div", { hasText: title }).filter({ has: page.getByRole("button", { name: "Resubmit evidence" }) }).last();
+    await expect(card.getByText("The sketch is missing a scale bar.")).toBeVisible();
+    await card.getByRole("button", { name: "Resubmit evidence" }).click();
+    await page.getByLabel("Or paste a link").fill("https://drive.google.com/e2e-second-attempt");
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("status").first()).toContainText("Evidence submitted");
+
+    await page.reload();
+    const after = page.locator("div", { hasText: title }).filter({ hasText: "Waiting for review." }).last();
+    await expect(after).toBeVisible();
+  });
+});

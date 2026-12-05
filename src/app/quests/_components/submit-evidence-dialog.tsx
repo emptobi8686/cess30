@@ -49,10 +49,13 @@ export function SubmitEvidenceDialog({
   questId,
   questTitle,
   disabled,
+  resubmit = false,
 }: {
   questId: string;
   questTitle: string;
   disabled: boolean;
+  /** The last attempt was rejected: same form, worded as a second try. */
+  resubmit?: boolean;
 }) {
   const [state, action, pending] = useAnnouncedActionState(uploadThenSubmit, IDLE_ACTION_STATE);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -86,11 +89,11 @@ export function SubmitEvidenceDialog({
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="sm" disabled={disabled} className="w-full" />}>
-        {disabled ? "Expired" : "Submit evidence"}
+        {disabled ? "Closed" : resubmit ? "Resubmit evidence" : "Submit evidence"}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Submit evidence for &quot;{questTitle}&quot;</DialogTitle>
+          <DialogTitle>{resubmit ? "Resubmit" : "Submit"} evidence for &quot;{questTitle}&quot;</DialogTitle>
           <DialogDescription>Upload a photo or PDF, add a link, or both.</DialogDescription>
         </DialogHeader>
         <form action={action} className="mt-4 space-y-4">

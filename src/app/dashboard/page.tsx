@@ -37,7 +37,14 @@ import {
 import type { VerificationStatus } from "@/types";
 import { getAcademicContext } from "@/features/academic/context";
 import { academicHeadline } from "@/features/academic/context-core";
-import { getActiveQuests, getUserXpSummary } from "@/features/quests/queries";
+import { getActiveQuests, getMyQuestSubmissions, getUserXpSummary } from "@/features/quests/queries";
+import { byDeadline, dueLabel, latestAttemptByQuest } from "@/features/quests/attempts";
+import { LAST_VISIT_COOKIE, needsAttention, visitWindow } from "@/features/home/core";
+import { getChangesSince } from "@/features/home/queries";
+import { getLagosDateString } from "@/lib/dates";
+import { cookies } from "next/headers";
+import { NeedsAttention, WhatChanged } from "./_components/home-sections";
+import { RememberVisit } from "./_components/remember-visit";
 
 export const dynamic = "force-dynamic";
 
@@ -78,11 +85,23 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     getWeeklyStudySummary(user.id, weekInfo.weekStart, weekInfo.weekEnd),
     getRecentlyCompletedStudySessions(user.id, 3),
   ]);
-  const [academic, myQuests, myXp] = await Promise.all([
+  const verified = verificationStatus === "verified";
+  // "What changed" counts from the previous visit; RememberVisit records this one.
+  const { since } = visitWindow((await cookies()).get(LAST_VISIT_COOKIE)?.value);
+  const [academic, openQuests, mySubmissions, myXp, changes] = await Promise.all([
     getAcademicContext(),
-    verificationStatus === "verified" ? getActiveQuests().then((q) => q.slice(0, 3)) : Promise.resolve([]),
-    verificationStatus === "verified" ? getUserXpSummary(user.id).catch(() => null) : Promise.resolve(null),
+    verified ? getActiveQuests().catch(() => []) : Promise.resolve([]),
+    verified ? getMyQuestSubmissions().catch(() => []) : Promise.resolve([]),
+    verified ? getUserXpSummary(user.id).catch(() => null) : Promise.resolve(null),
+    verified && since ? getChangesSince(since, getLagosDateString()).catch(() => []) : Promise.resolve([]),
   ]);
+  const latestByQuest = latestAttemptByQuest(mySubmissions ?? []);
+  const attention = needsAttention({
+    quests: openQuests,
+    latestByQuest,
+    overdueStudySessions: weeklyStudySummary.overdueSessions,
+  });
+  const myQuests = [...openQuests].sort(byDeadline).slice(0, 3);
   const headline = academicHeadline(academic);
 
   const firstName = displayName?.split(" ")[0];
@@ -114,6 +133,14 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
           rejectionReason={profile?.verification_rejection_reason ?? null}
           placement={{ sessionLabel: academic.sessionLabel, status: academic.placementStatus }}
         />
+
+        <RememberVisit />
+        {verified ? (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <NeedsAttention items={attention} />
+            {since ? <WhatChanged items={changes} since={since} /> : null}
+          </div>
+        ) : null}
 
         {/* ───────────────────────────────────────────────────────────── */}
         {/* Two-Column Grid: Official Lectures vs Personal Study Plan */}
@@ -320,12 +347,12 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
           </div>
         </div>
 
-        {verificationStatus === "verified" ? (
+        {verified ? (
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="md:col-span-2">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">My quests</CardTitle>
-                <CardDescription>Open quests for your level and courses.</CardDescription>
+                <CardDescription>Open quests for your level and courses, nearest deadline first.</CardDescription>
               </CardHeader>
               <CardContent>
                 {myQuests.length === 0 ? (
@@ -335,7 +362,24 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                     {myQuests.map((quest) => (
                       <li key={quest.id} className="flex items-center justify-between gap-3 py-2">
                         <Link href="/quests" className="-my-1 block min-w-0 flex-1 truncate py-1 font-medium underline-offset-4 hover:underline pointer-coarse:py-2">{quest.title}</Link>
-                        <Badge variant="secondary">{quest.xp_reward} XP</Badge>
+                        {(() => {
+                          const due = dueLabel(quest.due_date);
+                          const step = latestByQuest.get(quest.id)?.status;
+                          return (
+                            <span className="flex shrink-0 items-center gap-2">
+                              {step === "approved" ? (
+                                <span className="text-xs text-primary">Done</span>
+                              ) : step === "pending" ? (
+                                <span className="text-xs text-muted-foreground">In review</span>
+                              ) : due ? (
+                                <span className={due.tone === "soon" ? "text-xs font-medium text-amber-800 dark:text-amber-300" : "text-xs text-muted-foreground"}>
+                                  {due.text}
+                                </span>
+                              ) : null}
+                              <Badge variant="secondary">{quest.xp_reward} XP</Badge>
+                            </span>
+                          );
+                        })()}
                       </li>
                     ))}
                   </ul>

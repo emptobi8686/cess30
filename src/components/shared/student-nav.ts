@@ -18,13 +18,17 @@ export const STUDENT_SECTIONS: ReadonlyArray<{ label: StudentSection; href: stri
 export type SectionTab = { label: string; href: string; page: string };
 
 const TABS: Partial<Record<StudentSection, SectionTab[]>> = {
+  Timetable: [
+    { label: "Schedule", href: "/timetable", page: "Timetable" },
+    { label: "My courses", href: "/timetable/courses", page: "My courses" },
+  ],
   Progress: [
     { label: "My activity", href: "/quests", page: "Quests" },
     { label: "Study plan", href: "/study-planner", page: "Study Planner" },
     { label: "Leaderboard", href: "/leaderboard", page: "Leaderboard" },
   ],
   Updates: [
-    { label: "Notifications", href: "/notifications", page: "Notifications" },
+    { label: "All updates", href: "/notifications", page: "Notifications" },
     { label: "Announcements", href: "/announcements", page: "Announcements" },
   ],
 };
@@ -33,6 +37,7 @@ const TABS: Partial<Record<StudentSection, SectionTab[]>> = {
 const SECTION_OF: Record<string, StudentSection> = {
   Overview: "Home",
   Timetable: "Timetable",
+  "My courses": "Timetable",
   Tutorials: "Learn",
   Quests: "Progress",
   "Study Planner": "Progress",
@@ -41,8 +46,9 @@ const SECTION_OF: Record<string, StudentSection> = {
   Announcements: "Updates",
 };
 
-/** Path prefix → page label, for screens that only know the URL (loading states). */
+/** Path prefix → page label, for screens that only know the URL (loading states). More specific first. */
 const PAGE_OF_PATH: ReadonlyArray<[string, string]> = [
+  ["/timetable/courses", "My courses"],
   ["/dashboard", "Overview"],
   ["/timetable", "Timetable"],
   ["/tutorials", "Tutorials"],

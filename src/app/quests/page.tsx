@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
+import { byDeadline, dueLabel, latestAttemptByQuest, questNextStep } from "@/features/quests/attempts";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +42,9 @@ export default async function QuestsPage() {
     getUserXpSummary(user.id),
   ]);
 
-  const submissionByQuest = new Map(
-    (submissions ?? []).filter((s) => s.status !== "cancelled").map((s) => [s.quest_id, s])
-  );
+  const latestByQuest = latestAttemptByQuest(submissions ?? []);
+  const now = new Date();
+  const sortedQuests = [...quests].sort(byDeadline);
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -98,67 +99,72 @@ export default async function QuestsPage() {
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {quests.map((quest) => {
-              const submission = submissionByQuest.get(quest.id);
-              const alreadySubmitted = !!submission;
-              const isOverdue = Boolean(quest.due_date && new Date(quest.due_date) < new Date());
+            {sortedQuests.map((quest) => {
+              const latest = latestByQuest.get(quest.id);
+              const due = dueLabel(quest.due_date, now);
+              const isOpen = due?.tone !== "overdue";
+              const step = questNextStep(latest, isOpen);
 
               return (
                 <Card key={quest.id} className="border-border/80 bg-card hover:border-primary/40 transition-colors">
                   <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
                     <CardTitle className="text-base font-semibold">{quest.title}</CardTitle>
-                    {isOverdue && (
-                      <Badge variant="destructive" className="text-[10px]">
-                        Expired
-                      </Badge>
-                    )}
+                    {latest ? statusBadge(latest.status) : null}
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <p className="text-sm text-muted-foreground line-clamp-2">
                       {quest.description}
                     </p>
-                    <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1">
-                        <Trophy className="h-3 w-3 text-muted-foreground" />
+                        <Trophy className="h-3 w-3 text-muted-foreground" aria-hidden />
                         <span className="font-semibold text-foreground">
                           +{quest.xp_reward} XP
                         </span>
                       </div>
-                      {quest.due_date && (
+                      {quest.due_date && due ? (
                         <div className="flex items-center gap-1">
-                          <Clock className="h-3 w-3 text-muted-foreground" />
-                          <span className={cn(
-                            "text-muted-foreground",
-                            isOverdue ? "text-rose-600" : ""
-                          )}>
-                            {formatTimestamp(quest.due_date, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          <Clock className="h-3 w-3 text-muted-foreground" aria-hidden />
+                          <span
+                            className={cn(
+                              "font-medium",
+                              due.tone === "overdue" ? "text-destructive" : due.tone === "soon" ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground"
+                            )}
+                            title={formatTimestamp(quest.due_date, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          >
+                            {due.text}
+                            <span className="font-normal text-muted-foreground">
+                              {" · "}
+                              {formatTimestamp(quest.due_date, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                            </span>
                           </span>
                         </div>
-                      )}
+                      ) : null}
                     </div>
 
-                    {alreadySubmitted ? (
-                      <div className="flex items-center gap-2 pt-2 border-t border-border/60">
-                        <span className="text-xs font-medium text-muted-foreground">
-                          Your submission:
-                        </span>
-                        {statusBadge(submission!.status)}
-                        {submission!.status === "pending" ? (
-                          <CancelSubmissionButton submissionId={submission!.id} />
-                        ) : null}
-                        {submission!.status === "rejected" && submission!.rejection_reason && (
-                          <p className="text-xs text-rose-600 mt-1">
-                            {submission!.rejection_reason}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <SubmitEvidenceDialog
-                        questId={quest.id}
-                        questTitle={quest.title}
-                        disabled={isOverdue}
-                      />
-                    )}
+                    {latest?.status === "rejected" && latest.rejection_reason ? (
+                      <p className="rounded-md border border-destructive/20 bg-destructive/5 px-2.5 py-2 text-xs text-foreground">
+                        <span className="font-semibold">Not approved:</span> {latest.rejection_reason}
+                      </p>
+                    ) : null}
+
+                    <div className="border-t border-border/60 pt-3">
+                      {step === "waiting" && latest ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs text-muted-foreground">Waiting for review.</span>
+                          <CancelSubmissionButton submissionId={latest.id} />
+                        </div>
+                      ) : step === "done" ? (
+                        <p className="text-xs font-medium text-primary">Completed. XP added to your total.</p>
+                      ) : (
+                        <SubmitEvidenceDialog
+                          questId={quest.id}
+                          questTitle={quest.title}
+                          disabled={step === "closed"}
+                          resubmit={step === "resubmit"}
+                        />
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
               );

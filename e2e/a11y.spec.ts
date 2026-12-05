@@ -22,6 +22,8 @@ test.describe("accessibility: authenticated pages (BP-036)", () => {
   const pages: Array<[string, string]> = [
     ["verified@e2e.test", "/dashboard"],
     ["verified@e2e.test", "/timetable"],
+    ["placed@e2e.test", "/timetable/courses"],
+    ["verified@e2e.test", "/notifications"],
     ["verified@e2e.test", "/study-planner"],
     ["verified@e2e.test", "/quests"],
     ["verified@e2e.test", "/leaderboard"],
