@@ -136,7 +136,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 
         <RememberVisit />
         {verified ? (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <NeedsAttention items={attention} />
             {since ? <WhatChanged items={changes} since={since} /> : null}
           </div>

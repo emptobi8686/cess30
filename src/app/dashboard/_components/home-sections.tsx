@@ -11,7 +11,7 @@ const ROW =
 /** Things with a deadline or a next step, nearest first. */
 export function NeedsAttention({ items }: { items: AttentionItem[] }) {
   return (
-    <section aria-labelledby="attention-heading">
+    <section aria-labelledby="attention-heading" className="min-w-0">
       <h2 id="attention-heading" className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
         <AlertCircle className="h-4 w-4 text-primary" aria-hidden />
         Needs attention
@@ -59,7 +59,7 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
 /** New and changed items since the previous visit. Hidden on a first visit. */
 export function WhatChanged({ items, since }: { items: ChangeItem[]; since: string }) {
   return (
-    <section aria-labelledby="changes-heading">
+    <section aria-labelledby="changes-heading" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="changes-heading" className="flex items-center gap-2 text-base font-semibold text-foreground">
           <Sparkles className="h-4 w-4 text-primary" aria-hidden />
