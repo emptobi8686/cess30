@@ -4,13 +4,17 @@ on:
   pull_request:
   push:
     branches: [master]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  SUPABASE_CLI_VERSION: 2.62.10
+  # Must understand every key in supabase/config.toml: 2.62.10 rejected
+  # db.health_timeout, storage.s3_protocol/analytics/vector, local_smtp and
+  # experimental.pgdelta, so the database and browser jobs failed before running.
+  SUPABASE_CLI_VERSION: 3.5.0
 
 jobs:
   app:
@@ -60,10 +64,18 @@ jobs:
       - name: Start Supabase and export local keys
         run: |
           supabase start
-          supabase status -o env \
-            | sed -n 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p; s/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' \
-            | tr -d '"' >> "$GITHUB_ENV"
-          psql "$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')" -v ON_ERROR_STOP=1 -f supabase/tests/e2e_seed.sql
+          supabase status -o env > /tmp/supabase.env
+          # Newer CLIs also print publishable/secret keys; fall back to them only
+          # if the legacy anon/service-role keys are absent.
+          get() { sed -n "s/^$1=//p" /tmp/supabase.env | tr -d '"' | head -1; }
+          ANON="$(get ANON_KEY)"; [ -n "$ANON" ] || ANON="$(get PUBLISHABLE_KEY)"
+          SERVICE="$(get SERVICE_ROLE_KEY)"; [ -n "$SERVICE" ] || SERVICE="$(get SECRET_KEY)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(get API_URL)"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE"
+          } >> "$GITHUB_ENV"
+          psql "$(get DB_URL)" -v ON_ERROR_STOP=1 -f supabase/tests/e2e_seed.sql
           echo "E2E_SUPABASE=1" >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -- --trace off
