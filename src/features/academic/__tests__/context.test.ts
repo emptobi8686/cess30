@@ -25,10 +25,10 @@ describe("toAcademicContext", () => {
     assert.equal(ctx.sessionLabel, "2026/2027");
   });
 
-  test("a claimed placement is not exposed as an active level", () => {
+  test("a claimed placement keeps its level but is not confirmed", () => {
     const ctx = toAcademicContext({ level_code: "400", placement_status: "claimed" }, [], null);
     assert.equal(ctx.placementStatus, "claimed");
-    assert.equal(ctx.levelCode, null);
+    assert.equal(ctx.levelCode, "400");
   });
 
   test("unknown statuses are treated as no placement", () => {
