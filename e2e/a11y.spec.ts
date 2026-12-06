@@ -23,6 +23,8 @@ test.describe("accessibility: authenticated pages (BP-036)", () => {
     ["verified@e2e.test", "/dashboard"],
     ["verified@e2e.test", "/timetable"],
     ["placed@e2e.test", "/timetable/courses"],
+    ["verified@e2e.test", "/timetable/calendar"],
+    ["verified@e2e.test", "/timetable/calendar?view=month"],
     ["verified@e2e.test", "/notifications"],
     ["verified@e2e.test", "/study-planner"],
     ["verified@e2e.test", "/quests"],
@@ -32,6 +34,8 @@ test.describe("accessibility: authenticated pages (BP-036)", () => {
     ["admin@e2e.test", "/admin/quests"],
     ["admin@e2e.test", "/admin/verifications"],
     ["admin@e2e.test", "/admin/courses"],
+    ["admin@e2e.test", "/admin/academic/calendar"],
+    ["admin@e2e.test", "/admin/academic/sessions"],
   ];
   for (const [account, path] of pages) {
     test(`${path} has no WCAG A/AA violations`, async ({ page }) => {

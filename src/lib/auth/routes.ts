@@ -8,12 +8,13 @@ import { studentAccessLevel, type AccessContext } from "@/lib/auth/access";
  *   verified           → every student route
  *   admin              → /admin/*, plus student routes per their own verification status
  *   course rep (staff) → /admin/* except verification, staff and the academic calendar
+ *   calendar editor    → /admin/academic/calendar and /admin/academic/sessions (admins too)
  *
  * This is coarse navigation control. Server actions, route handlers and RLS
  * enforce access independently.
  */
 
-export type RouteLevel = "public" | "read" | "full" | "staff" | "admin" | "suspended-page";
+export type RouteLevel = "public" | "read" | "full" | "staff" | "admin" | "calendar" | "suspended-page";
 
 export type RouteDecision =
   | { action: "allow" }
@@ -31,7 +32,10 @@ const READ_ROUTES = [
 const FULL_ROUTES = ["/study-planner", "/quests", "/leaderboard", "/tutorials"] as const;
 
 /** Admin areas a course representative never reaches (decision 0004 guardrails). */
-const ADMIN_ONLY_ROUTES = ["/admin/verifications", "/admin/staff", "/admin/academic/sessions", "/admin/academic/review"] as const;
+const ADMIN_ONLY_ROUTES = ["/admin/verifications", "/admin/staff", "/admin/academic/review"] as const;
+
+/** Term dates and the academic calendar: administrators and calendar editors. */
+const CALENDAR_ROUTES = ["/admin/academic/calendar", "/admin/academic/sessions"] as const;
 
 function matches(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);
@@ -39,6 +43,7 @@ function matches(pathname: string, base: string): boolean {
 
 export function routeAccessLevel(pathname: string): RouteLevel {
   if (ADMIN_ONLY_ROUTES.some((base) => matches(pathname, base))) return "admin";
+  if (CALENDAR_ROUTES.some((base) => matches(pathname, base))) return "calendar";
   if (matches(pathname, "/admin")) return "staff";
   if (matches(pathname, "/suspended")) return "suspended-page";
   if (FULL_ROUTES.some((base) => matches(pathname, base))) return "full";
@@ -55,6 +60,8 @@ export function routeDecision(ctx: AccessContext, pathname: string): RouteDecisi
       return { action: "allow" };
     case "admin":
       return ctx.isAdmin ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
+    case "calendar":
+      return ctx.canEditCalendar ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
     case "staff":
       return ctx.isStaff ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
     case "suspended-page":

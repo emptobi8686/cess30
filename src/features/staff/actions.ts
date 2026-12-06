@@ -9,7 +9,7 @@ import { logServerError } from "@/lib/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f-]{36}$/i;
-const CAPABILITIES = ["department_admin", "level_coordinator"] as const;
+const CAPABILITIES = ["department_admin", "level_coordinator", "calendar_editor"] as const;
 
 function revalidateStaff() {
   revalidatePath("/admin/staff");
@@ -46,7 +46,9 @@ export async function grantCapabilityAction(_previous: ActionState, formData: Fo
     return successState(
       capability === "department_admin"
         ? "Department administrator grant created. Another administrator must approve it."
-        : `Course representative for level ${levelCode} appointed.`
+        : capability === "calendar_editor"
+          ? "Calendar editor appointed until the end of the session."
+          : `Course representative for level ${levelCode} appointed.`
     );
   } catch (error) {
     return errorState(accessErrorMessage(error, "The role could not be granted."));

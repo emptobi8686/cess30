@@ -64,11 +64,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(loginRedirectPath(pathname, request.nextUrl.search), request.url));
   }
 
-  const isStaffArea = routeAccessLevel(pathname) === "staff" || routeAccessLevel(pathname) === "admin";
+  const areaLevel = routeAccessLevel(pathname);
+  const isStaffArea = areaLevel === "staff" || areaLevel === "admin" || areaLevel === "calendar";
   const [{ data: roleRows }, { data: profile }, capabilities] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", user.id),
     supabase.from("profiles").select("verification_status").eq("id", user.id).maybeSingle(),
-    // Course representatives' capabilities only matter for the admin area.
+    // Staff capabilities (course rep, calendar editor) only matter for the admin area.
     isStaffArea ? supabase.rpc("my_capabilities") : Promise.resolve({ data: [] }),
   ]);
 

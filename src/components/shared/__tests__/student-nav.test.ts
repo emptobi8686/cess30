@@ -35,7 +35,7 @@ describe("student navigation", () => {
   });
 
   test("Timetable, Progress and Updates have tabs; Home and Learn do not", () => {
-    assert.deepEqual(sectionTabs("Timetable").map((t) => t.label), ["Schedule", "My courses"]);
+    assert.deepEqual(sectionTabs("Timetable").map((t) => t.label), ["Schedule", "My courses", "Calendar"]);
     assert.deepEqual(sectionTabs("Progress").map((t) => t.label), ["My activity", "Study plan", "Leaderboard"]);
     assert.deepEqual(sectionTabs("Updates").map((t) => t.label), ["All updates", "Announcements"]);
     assert.deepEqual(sectionTabs("Home"), []);
@@ -47,6 +47,7 @@ describe("student navigation", () => {
     assert.equal(studentPageForPath("/quests"), "Quests");
     assert.equal(studentPageForPath("/timetable"), "Timetable");
     assert.equal(studentPageForPath("/timetable/courses"), "My courses");
+    assert.equal(studentPageForPath("/timetable/calendar"), "Academic calendar");
     assert.equal(studentPageForPath("/tutorials/abc"), "Tutorials");
     assert.equal(studentPageForPath("/settings/profile"), "Settings");
     assert.equal(studentPageForPath("/library"), "");

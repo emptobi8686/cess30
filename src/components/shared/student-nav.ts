@@ -21,6 +21,7 @@ const TABS: Partial<Record<StudentSection, SectionTab[]>> = {
   Timetable: [
     { label: "Schedule", href: "/timetable", page: "Timetable" },
     { label: "My courses", href: "/timetable/courses", page: "My courses" },
+    { label: "Calendar", href: "/timetable/calendar", page: "Academic calendar" },
   ],
   Progress: [
     { label: "My activity", href: "/quests", page: "Quests" },
@@ -38,6 +39,7 @@ const SECTION_OF: Record<string, StudentSection> = {
   Overview: "Home",
   Timetable: "Timetable",
   "My courses": "Timetable",
+  "Academic calendar": "Timetable",
   Tutorials: "Learn",
   Quests: "Progress",
   "Study Planner": "Progress",
@@ -49,6 +51,7 @@ const SECTION_OF: Record<string, StudentSection> = {
 /** Path prefix → page label, for screens that only know the URL (loading states). More specific first. */
 const PAGE_OF_PATH: ReadonlyArray<[string, string]> = [
   ["/timetable/courses", "My courses"],
+  ["/timetable/calendar", "Academic calendar"],
   ["/dashboard", "Overview"],
   ["/timetable", "Timetable"],
   ["/tutorials", "Tutorials"],

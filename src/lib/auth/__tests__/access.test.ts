@@ -74,6 +74,20 @@ describe("staff capabilities", () => {
     assert.equal(ctx.isStaff, true);
   });
 
+  test("calendar_editor allows calendar editing without making the user staff", () => {
+    const ctx = resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "calendar_editor", level_code: null },
+    ]);
+    assert.equal(ctx.canEditCalendar, true);
+    assert.equal(ctx.isStaff, false);
+    assert.equal(ctx.isAdmin, false);
+  });
+
+  test("admins can edit the calendar; plain students cannot", () => {
+    assert.equal(resolveAccess("u1", [{ role: "admin" }], { verification_status: "verified" }).canEditCalendar, true);
+    assert.equal(resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" }).canEditCalendar, false);
+  });
+
   test("no capabilities means not staff", () => {
     const ctx = resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" });
     assert.equal(ctx.isStaff, false);

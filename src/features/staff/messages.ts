@@ -6,10 +6,12 @@ export const STAFF_RPC_MESSAGES = [
   "Give a reason of at least 8 characters.",
   "A course representative must be assigned to one level.",
   "A department administrator has department-wide scope.",
+  "A calendar editor has department-wide scope.",
   "Only verified students can be given staff capabilities.",
   "Open an academic session before appointing course representatives.",
   "The expiry must be in the future.",
   "That person is already the course representative for this level.",
+  "That person is already a calendar editor.",
   "There is no pending grant to approve.",
   "Another department administrator must approve this.",
   "That assignment is not active.",
@@ -23,6 +25,7 @@ export function staffRpcMessage(error: { message?: string }, fallback: string): 
 export const CAPABILITY_LABELS: Record<string, string> = {
   department_admin: "Department administrator",
   level_coordinator: "Course representative",
+  calendar_editor: "Calendar editor",
 };
 
 export function assignmentStatusLabel(row: { status: string; expires_at: string | null }, now = new Date()): string {

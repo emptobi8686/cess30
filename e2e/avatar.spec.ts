@@ -15,7 +15,8 @@ test.describe("avatar upload (BP-026)", () => {
       mimeType: "image/png",
       buffer: pngOfSize(4.5 * 1024 * 1024),
     });
-    await expect(page.getByRole("status").filter({ hasText: "Profile picture updated." })).toBeVisible();
+    // Uploading 4.5 MB to storage can take longer than the default 5 s on a busy CI runner.
+    await expect(page.getByRole("status").filter({ hasText: "Profile picture updated." })).toBeVisible({ timeout: 20_000 });
   });
 
   test("6 MB picture is rejected before upload", async ({ page }) => {
