@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updatePassword, type UpdatePasswordState } from "@/app/actions/auth";
-import { MIN_PASSWORD_LENGTH } from "@/lib/password";
+import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from "@/lib/password";
 import { createClient } from "@/lib/supabase/client";
 
 type SessionStatus = "checking" | "ready" | "invalid";
@@ -124,10 +124,11 @@ export default function UpdatePasswordPage() {
                 type="password"
                 autoComplete="new-password"
                 minLength={MIN_PASSWORD_LENGTH}
+                aria-describedby="password-hint"
                 required
               />
-              <p className="text-xs text-muted-foreground">
-                At least {MIN_PASSWORD_LENGTH} characters.
+              <p id="password-hint" className="text-xs text-muted-foreground">
+                {PASSWORD_HINT}
               </p>
             </div>
 
