@@ -2,7 +2,7 @@
 
 Updated: 2026-12-06 (UTC)
 
-This handoff lets the next agent finish the BLUEPRINT transformation plan. W0–W5 are shipped to production. W6, W7 and W8 have not been started.
+This handoff lets the next agent finish the BLUEPRINT transformation plan. W0–W6 are shipped to production. W7 and W8 have not been started.
 
 The user's standing instruction is **"complete the remaining phases and deploy after"**. For each workstream that means:
 
@@ -23,7 +23,7 @@ The user's standing instruction is **"complete the remaining phases and deploy a
 | W0–W3 | Shipped | up to `046_academic_calendar` | merged |
 | W4 Tutors and Learn page | Shipped. Live deploy Ready; no runtime errors after release | `047_tutor_capability` applied | [#10](https://github.com/emptobi8686/cess30/pull/10), merged as `2f6aeaa` |
 | W5 Tutorial reviewers, problem reports, Workspace menu | Shipped. All CI green; live deploy Ready; no runtime errors after release | `048_reviewers_and_reports` applied | [#11](https://github.com/emptobi8686/cess30/pull/11), merged as `f6ac111` |
-| W6 Notifications matrix and scheduler health | Not started | — | — |
+| W6 Notifications matrix and scheduler health | Shipped. Master CI green; live deploy Ready; scheduler recording successful runs every minute | `049_notification_matrix` applied | [#12](https://github.com/emptobi8686/cess30/pull/12), merged as `1a4cc74` |
 | W7 Privacy and operations | Not started (problem reports already shipped in W5) | — | — |
 | W8 Library phase L2 (drop tables) | Not started. **Destructive** | — | — |
 
@@ -57,7 +57,9 @@ Closing a report confirms through the app-wide toast (`useAnnouncedActionState`)
    ```
 6. Check that `list_deployments` (production) is READY and `get_runtime_errors` (15m) is empty.
 
-## 3. W6: notifications matrix and scheduler health (P1)
+**Known flaky test:** `e2e/avatar.spec.ts` (the 4.5 MB upload) fails intermittently on CI with the same code. It failed on the W5 master run and on PR #12, and passed on master after the W6 merge. The cause hasn't been found yet; it isn't related to W5 or W6.
+
+## 3. W6 (done): notifications matrix and scheduler health (P1)
 
 **Goal:** each event in the matrix notifies only its audience, once; unchanged saves send nothing; the scheduler's last run shows on the admin overview.
 
