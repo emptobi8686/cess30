@@ -227,17 +227,19 @@ export async function submitQuestAction(
       return errorState("This quest's submission deadline has passed.");
     }
 
-    const { data: existing } = await supabase
+    // Rejected and cancelled attempts are history (migration 044): only a pending or
+    // approved attempt blocks a new one.
+    const { data: open } = await supabase
       .from("quest_submissions")
-      .select("id, status")
+      .select("status")
       .eq("quest_id", input.quest_id)
       .eq("student_id", access.ctx.userId)
-      .neq("status", "cancelled")
-      .maybeSingle();
+      .in("status", ["pending", "approved"])
+      .limit(1);
 
-    if (existing) {
-      return errorState(`You have already submitted for this quest (status: ${existing.status}).`);
-    }
+    const blocking = open?.[0]?.status;
+    if (blocking === "approved") return errorState("You have already completed this quest.");
+    if (blocking === "pending") return errorState("Your evidence for this quest is already waiting for review.");
 
     const { error } = await supabase.from("quest_submissions").insert({
       quest_id: input.quest_id,
@@ -248,6 +250,9 @@ export async function submitQuestAction(
     });
 
     if (error) {
+      if (error.code === "23505") {
+        return errorState("Your evidence for this quest is already waiting for review.");
+      }
       console.error("Quest submission failed.", { code: error.code });
       return errorState("Your evidence could not be submitted. Please try again.");
     }

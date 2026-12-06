@@ -62,7 +62,7 @@ const courses = [
   is_archived: false,
   created_at: ago(900),
 }));
-const courseRef = (i) => ({ course_code: courses[i].course_code, course_title: courses[i].course_title, level: "200" });
+const courseRef = (i) => ({ id: courses[i].id, course_code: courses[i].course_code, course_title: courses[i].course_title, credit_units: courses[i].credit_units ?? 3, level: "200" });
 
 const offerings = courses.map((c, i) => ({
   id: uuid(200 + i),

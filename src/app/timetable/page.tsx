@@ -75,30 +75,23 @@ export default async function TimetablePage(props: PageProps<"/timetable">) {
             )}
           </div>
 
-          <div className="flex rounded-lg border border-border p-0.5">
-            <Link href={`/timetable?view=agenda&week=${weekOffset}`}>
-              <button
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  view === "agenda"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
+          <nav aria-label="Timetable view" className="flex self-start rounded-lg border border-border p-0.5">
+            {([
+              ["agenda", "Agenda"],
+              ["week", "Weekly"],
+            ] as const).map(([key, label]) => (
+              <Link
+                key={key}
+                href={`/timetable?view=${key}&week=${weekOffset}`}
+                aria-current={view === key ? "page" : undefined}
+                className={`inline-flex min-h-8 items-center rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  view === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Agenda
-              </button>
-            </Link>
-            <Link href={`/timetable?view=week&week=${weekOffset}`}>
-              <button
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  view === "week"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Weekly
-              </button>
-            </Link>
-          </div>
+                {label}
+              </Link>
+            ))}
+          </nav>
         </div>
 
         {error && (
