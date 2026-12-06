@@ -23,7 +23,7 @@ test.describe("problem reports (W5)", () => {
     await expect(card.getByText("Paula Placed")).toBeVisible();
     await card.getByLabel("Reply to the student").fill("Corrected to LT2, thanks.");
     await card.getByRole("button", { name: "Mark fixed" }).click();
-    await expect(admin.getByText("Marked fixed.")).toBeVisible();
+    await expect(admin.getByText("Fixed:")).toBeVisible();
 
     await student.reload();
     await expect(student.getByText("Reply: Corrected to LT2, thanks.")).toBeVisible();
