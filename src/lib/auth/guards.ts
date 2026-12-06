@@ -10,7 +10,7 @@ import { studentAccessLevel, type AccessContext } from "@/lib/auth/access";
 
 export const ACCESS_DENIED_MESSAGE = "You do not have access to this action.";
 
-export type AccessNeed = "admin" | "staff" | "calendar" | "author" | "read" | "full";
+export type AccessNeed = "admin" | "staff" | "calendar" | "author" | "reviewer" | "read" | "full";
 
 export class AccessDeniedError extends Error {
   readonly code: "unauthenticated" | "forbidden" | "suspended";
@@ -37,8 +37,8 @@ export function assertAccess(ctx: AccessContext | null, need: AccessNeed): Acces
     return ctx;
   }
 
-  if (need === "author") {
-    if (!ctx.canAuthorTutorials) throw new AccessDeniedError("forbidden");
+  if (need === "author" || need === "reviewer") {
+    if (need === "author" ? !ctx.canAuthorTutorials : !ctx.canReviewTutorials) throw new AccessDeniedError("forbidden");
     if (!ctx.isAdmin && studentAccessLevel(ctx) !== "full") throw new AccessDeniedError("forbidden");
     return ctx;
   }
@@ -94,6 +94,11 @@ export async function requireCalendarEditor(): Promise<AccessContext> {
 /** Staff and tutors writing tutorials. RLS limits a tutor to their own drafts at their own level. */
 export async function requireTutorialAuthor(): Promise<AccessContext> {
   return assertAccess(await loadAccessContext(), "author");
+}
+
+/** Staff and tutorial reviewers. review_tutorial checks scope and refuses one's own content. */
+export async function requireTutorialReviewer(): Promise<AccessContext> {
+  return assertAccess(await loadAccessContext(), "reviewer");
 }
 
 export async function requireStudentAccess(need: "read" | "full"): Promise<AccessContext> {

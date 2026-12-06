@@ -27,3 +27,21 @@ export function engagementLabel(engagement: Engagement | undefined): string | nu
 export function engagementMap(rows: Array<{ tutorial_id: string; saves: number; completions: number }> | null): Map<string, Engagement> {
   return new Map((rows ?? []).map((row) => [row.tutorial_id, { saves: row.saves, completions: row.completions }]));
 }
+
+export const WORKSPACE_TABS = [
+  { key: "draft", label: "Drafts", need: "author" },
+  { key: "in_review", label: "In review", need: "author" },
+  { key: "review", label: "Review queue", need: "reviewer" },
+  { key: "published", label: "Published", need: "author" },
+  { key: "reported", label: "Reported", need: "staff" },
+  { key: "links", label: "Link problems", need: "author" },
+] as const;
+
+export type WorkspaceTabKey = (typeof WORKSPACE_TABS)[number]["key"];
+
+/** Tabs for this person: authors see their queues, reviewers the review queue, staff the reports. */
+export function workspaceTabs(access: { isStaff: boolean; canAuthorTutorials: boolean; canReviewTutorials: boolean }) {
+  return WORKSPACE_TABS.filter((tab) =>
+    tab.need === "staff" ? access.isStaff : tab.need === "author" ? access.canAuthorTutorials : access.canReviewTutorials
+  );
+}

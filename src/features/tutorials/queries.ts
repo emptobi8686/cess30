@@ -1,7 +1,8 @@
 import "server-only";
 
 import { AUDIENCE_SELECT } from "@/features/audiences/schema";
-import { requireTutorialAuthor } from "@/lib/auth/guards";
+import { requireTutorialAuthor, requireTutorialReviewer } from "@/lib/auth/guards";
+import type { AccessContext } from "@/lib/auth/access";
 import { engagementMap, type Engagement } from "@/features/tutorials/workspace";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -40,9 +41,26 @@ export const TUTORIAL_SELECT = `id, title, description, topic, course_id, level_
   ai_disclosure, academic_reviewer_id, reviewed_at, review_notes, link_status, created_by, published_at,
   tutorial_audiences ( ${AUDIENCE_SELECT} )`;
 
+async function workspaceAccess(): Promise<AccessContext> {
+  try {
+    return await requireTutorialAuthor();
+  } catch {
+    return requireTutorialReviewer();
+  }
+}
+
 export async function getTutorialAdminList(tab: string): Promise<TutorialRow[]> {
-  const access = await requireTutorialAuthor();
   const supabase = await createServerSupabaseClient();
+  if (tab === "review") {
+    await requireTutorialReviewer();
+    const { data: ids } = await supabase.rpc("tutorial_review_queue_ids");
+    const list = ((ids ?? []) as unknown as string[]).filter(Boolean);
+    if (list.length === 0) return [];
+    const { data, error } = await supabase.from("tutorials").select(TUTORIAL_SELECT).in("id", list).order("updated_at");
+    if (error) throw new Error("Could not load tutorials.");
+    return (data ?? []) as unknown as TutorialRow[];
+  }
+  const access = await requireTutorialAuthor();
   let query = supabase.from("tutorials").select(TUTORIAL_SELECT).order("created_at", { ascending: false });
   if (tab === "links") query = query.in("link_status", ["broken", "unavailable_embed"]);
   else query = query.eq("status", tab);
@@ -55,15 +73,20 @@ export async function getTutorialAdminList(tab: string): Promise<TutorialRow[]> 
   return (data ?? []) as unknown as TutorialRow[];
 }
 
-export async function getTutorialAdmin(id: string): Promise<{ tutorial: TutorialRow; reviewerName: string | null; userId: string } | null> {
-  const access = await requireTutorialAuthor();
+export async function getTutorialAdmin(
+  id: string
+): Promise<{ tutorial: TutorialRow; reviewerName: string | null; userId: string; canEdit: boolean } | null> {
+  const access = await workspaceAccess();
   const supabase = await createServerSupabaseClient();
-  const { data: manage } = await supabase.rpc("can_manage_tutorial", { p_id: id });
-  if (manage !== true) return null;
+  const [{ data: manage }, { data: review }] = await Promise.all([
+    supabase.rpc("can_manage_tutorial", { p_id: id }),
+    supabase.rpc("can_review_tutorial", { p_id: id }),
+  ]);
+  if (manage !== true && review !== true) return null;
   const { data } = await supabase.from("tutorials").select(TUTORIAL_SELECT).eq("id", id).maybeSingle();
   if (!data) return null;
   const tutorial = data as unknown as TutorialRow;
-  return { tutorial, reviewerName: await reviewerName(tutorial.academic_reviewer_id), userId: access.userId };
+  return { tutorial, reviewerName: await reviewerName(tutorial.academic_reviewer_id), userId: access.userId, canEdit: manage === true };
 }
 
 /** Reviewer display name via the service role (reviewer profiles are not readable by every staff member). */
@@ -96,7 +119,7 @@ export async function getTrustedTutorLevels(userId: string): Promise<string[]> {
 }
 
 export async function getOpenTutorialReports() {
-  const access = await requireTutorialAuthor();
+  const access = await workspaceAccess();
   // Reports are handled by course representatives and administrators, not tutors.
   if (!access.isStaff) return [];
   const supabase = await createServerSupabaseClient();

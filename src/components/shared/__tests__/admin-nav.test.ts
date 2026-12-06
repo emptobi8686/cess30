@@ -25,7 +25,7 @@ test("a course rep who also edits the calendar sees both", () => {
 });
 
 test("admins see everything", () => {
-  assert.equal(visibleAdminNav(ADMIN, { tutorials: true }).length, 10);
+  assert.equal(visibleAdminNav(ADMIN, { tutorials: true }).length, 11);
 });
 
 test("Library is retired from the admin menu (decision 0005)", () => {
@@ -47,5 +47,18 @@ test("the Workspace menu leads somewhere each role can open", () => {
   assert.equal(workspaceHref([{ capability: "level_coordinator" }, { capability: "tutor" }]), "/admin");
   assert.equal(workspaceHref([{ capability: "calendar_editor" }]), "/admin/academic/calendar");
   assert.equal(workspaceHref([{ capability: "tutor" }]), "/admin/tutorials");
+  assert.equal(workspaceHref([{ capability: "tutorial_reviewer" }]), "/admin/tutorials?tab=review");
   assert.equal(workspaceHref([]), null);
+});
+
+test("course reps see the student reports queue; tutors do not", () => {
+  assert.ok(visibleAdminNav(REP, { tutorials: true }).some((item) => item.label === "Reports"));
+  const TUTOR = { isAdmin: false, isStaff: false, canEditCalendar: false, isTutor: true };
+  assert.ok(!visibleAdminNav(TUTOR, { tutorials: true }).some((item) => item.label === "Reports"));
+});
+
+test("a rep who is also a calendar editor and tutor sees one merged menu", () => {
+  const labels = visibleAdminNav({ ...REP, canEditCalendar: true, isTutor: true }, { tutorials: true }).map((item) => item.label);
+  for (const label of ["Overview", "Calendar", "Tutorials", "Reports"] as const) assert.ok(labels.includes(label), label);
+  assert.ok(!labels.includes("Staff") && !labels.includes("Verifications"));
 });

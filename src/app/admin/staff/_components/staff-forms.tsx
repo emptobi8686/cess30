@@ -22,11 +22,12 @@ export function GrantForm({ userId, name }: { userId: string; name: string }) {
           className="h-9 w-full rounded-lg border border-input bg-background px-2 text-sm">
           <option value="level_coordinator">Course representative</option>
           <option value="tutor">Tutor</option>
+          <option value="tutorial_reviewer">Tutorial reviewer</option>
           <option value="calendar_editor">Calendar editor</option>
           <option value="department_admin">Department administrator</option>
         </select>
       </div>
-      {capability === "level_coordinator" || capability === "tutor" ? (
+      {capability === "level_coordinator" || capability === "tutor" || capability === "tutorial_reviewer" ? (
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-level`}>Level</Label>
           <select id={`${prefix}-level`} name="levelCode" defaultValue="200" className="h-9 w-full rounded-lg border border-input bg-background px-2 text-sm">

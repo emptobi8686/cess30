@@ -104,3 +104,15 @@ describe("tutorial author guard", () => {
     assert.throws(() => assertAccess(tutor("suspended"), "author"), deniedWith("forbidden"));
   });
 });
+
+describe("tutorial reviewer guard", () => {
+  test("reviewers pass the reviewer guard only", () => {
+    const reviewer = resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "tutorial_reviewer", level_code: "200" },
+    ]);
+    assert.equal(assertAccess(reviewer, "reviewer").userId, "u1");
+    assert.throws(() => assertAccess(reviewer, "author"), deniedWith("forbidden"));
+    assert.throws(() => assertAccess(reviewer, "staff"), deniedWith("forbidden"));
+    assert.throws(() => assertAccess(ctx("verified"), "reviewer"), deniedWith("forbidden"));
+  });
+});

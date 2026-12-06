@@ -24,7 +24,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
     getTutorialEngagement([id]),
   ]);
   if (!detail) notFound();
-  const { tutorial: t, reviewerName, userId } = detail;
+  const { tutorial: t, reviewerName, userId, canEdit } = detail;
   const isCreator = t.created_by === userId;
   const counts = engagementLabel(engagement.get(t.id));
   return (
@@ -35,7 +35,16 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
         <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
           <Card className="lg:col-span-2">
             <CardHeader className="pb-3"><CardTitle className="text-base">Details</CardTitle></CardHeader>
-            <CardContent><TutorialForm tutorial={t} courses={courses} /></CardContent>
+            <CardContent>
+              {canEdit ? <TutorialForm tutorial={t} courses={courses} /> : (
+                <dl className="space-y-3 text-sm">
+                  <div><dt className="font-medium">Video</dt><dd><a href={t.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{t.external_url}</a></dd></div>
+                  <div><dt className="font-medium">Topic</dt><dd>{t.topic}{t.level_code ? ` · Level ${t.level_code}` : ""}</dd></div>
+                  {t.description ? <div><dt className="font-medium">Description</dt><dd className="whitespace-pre-line">{t.description}</dd></div> : null}
+                  <div><dt className="font-medium">Learning objectives</dt><dd><ul className="list-disc pl-5">{t.learning_objectives.map((o) => <li key={o}>{o}</li>)}</ul></dd></div>
+                </dl>
+              )}
+            </CardContent>
           </Card>
           <div className="space-y-6">
             <Card>
@@ -44,13 +53,13 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
                 {t.review_notes ? <p className="text-muted-foreground">Last notes: {t.review_notes}</p> : null}
                 {isCreator ? (
                   <p className="text-muted-foreground">You created this tutorial, so another reviewer must approve it.</p>
-                ) : !access.isStaff ? (
-                  <p className="text-muted-foreground">A course representative or administrator reviews tutorials.</p>
+                ) : !access.canReviewTutorials ? (
+                  <p className="text-muted-foreground">A course representative, tutorial reviewer or administrator reviews tutorials.</p>
                 ) : t.status !== "removed" ? <ReviewPanel id={t.id} /> : null}
                 {counts ? <p className="text-muted-foreground">Students: {counts}.</p> : null}
               </CardContent>
             </Card>
-            <Card>
+            {canEdit ? <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base">Status</CardTitle></CardHeader>
               <CardContent><TutorialStatusControls
                 id={t.id}
@@ -59,7 +68,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
                 canRemove={access.isStaff}
                 canSelfPublish={canOfferSelfPublish(t, userId, trustedLevels)}
               /></CardContent>
-            </Card>
+            </Card> : null}
           </div>
         </div>
       </div>

@@ -38,6 +38,8 @@ test.describe("accessibility: authenticated pages (BP-036)", () => {
     ["admin@e2e.test", "/admin/academic/sessions"],
     ["admin@e2e.test", "/admin/tutorials"],
     ["placed@e2e.test", "/tutorials"],
+    ["verified@e2e.test", "/settings/report"],
+    ["admin@e2e.test", "/admin/reports"],
     ["admin@e2e.test", "/admin/staff"],
   ];
   for (const [account, path] of pages) {

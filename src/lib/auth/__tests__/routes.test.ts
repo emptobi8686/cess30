@@ -128,6 +128,16 @@ describe("course representative routes (decision 0004)", () => {
     }
   });
 
+  test("a tutorial reviewer reaches the tutorial workspace only", () => {
+    const reviewer = resolveAccess("u5", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "tutorial_reviewer", level_code: "200" },
+    ]);
+    assert.deepEqual(routeDecision(reviewer, "/admin/tutorials"), { action: "allow" });
+    for (const path of ["/admin", "/admin/reports", "/admin/announcements"]) {
+      assert.deepEqual(routeDecision(reviewer, path), { action: "redirect", to: "/access-denied" }, path);
+    }
+  });
+
   test("a student with no capability still cannot reach /admin", () => {
     assert.deepEqual(routeDecision(ctx("verified"), "/admin/timetable"), { action: "redirect", to: "/access-denied" });
   });

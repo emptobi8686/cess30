@@ -9,6 +9,7 @@ import {
   Briefcase,
   CalendarDays,
   ChevronDown,
+  Flag,
   Home as HomeIcon,
   LogOut,
   PlayCircle,
@@ -192,6 +193,10 @@ function ProfileMenu({
         <DropdownMenuItem className="gap-2" render={<Link href="/settings" />}>
           <Settings className="h-4 w-4" aria-hidden />
           Settings and install app
+        </DropdownMenuItem>
+        <DropdownMenuItem className="gap-2" render={<Link href="/settings/report" />}>
+          <Flag className="h-4 w-4" aria-hidden />
+          Report a problem
         </DropdownMenuItem>
         {workspace ? (
           <>

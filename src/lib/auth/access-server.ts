@@ -28,11 +28,11 @@ export async function requireCalendarEditorPage(): Promise<AccessContext> {
   return access;
 }
 
-/** For the tutorial workspace: staff and tutors. */
+/** For the tutorial workspace: staff, tutors and tutorial reviewers. */
 export async function requireTutorialAuthorPage(): Promise<AccessContext> {
   const access = await getAccessContext();
   if (!access) redirect("/login");
-  if (!access.canAuthorTutorials) redirect("/access-denied");
+  if (!access.canAuthorTutorials && !access.canReviewTutorials) redirect("/access-denied");
   return access;
 }
 
