@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isSupabaseConfigured, signInWithGoogle, signUpWithEmail } from "@/lib/auth";
+import { MIN_PASSWORD_LENGTH, PASSWORD_HINT, passwordPolicyError } from "@/lib/password";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -75,6 +76,13 @@ export function RegisterForm() {
 
     setError(null);
     setSuccess(null);
+
+    const policyError = passwordPolicyError(form.password);
+    if (policyError) {
+      setError(policyError);
+      return;
+    }
+
     setIsEmailSubmitting(true);
 
     try {
@@ -206,12 +214,13 @@ export function RegisterForm() {
                     id="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="Minimum 8 characters"
+                    placeholder={`Minimum ${MIN_PASSWORD_LENGTH} characters`}
+                    aria-describedby="password-hint"
                     value={form.password}
                     onChange={(event) => setForm({ ...form, password: event.target.value })}
                     disabled={isSubmitting}
                     className="pr-10"
-                    minLength={8}
+                    minLength={MIN_PASSWORD_LENGTH}
                     required
                   />
                   <button
@@ -228,6 +237,9 @@ export function RegisterForm() {
                     )}
                   </button>
                 </div>
+                <p id="password-hint" className="text-xs text-muted-foreground">
+                  {PASSWORD_HINT}
+                </p>
               </div>
             </div>
 
