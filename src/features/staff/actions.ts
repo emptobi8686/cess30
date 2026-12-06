@@ -9,7 +9,8 @@ import { logServerError } from "@/lib/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f-]{36}$/i;
-const CAPABILITIES = ["department_admin", "level_coordinator", "calendar_editor"] as const;
+const CAPABILITIES = ["department_admin", "level_coordinator", "calendar_editor", "tutor"] as const;
+const LEVEL_SCOPED = ["level_coordinator", "tutor"];
 
 function revalidateStaff() {
   revalidatePath("/admin/staff");
@@ -25,14 +26,14 @@ export async function grantCapabilityAction(_previous: ActionState, formData: Fo
     const reason = String(formData.get("reason") ?? "").trim();
     if (!UUID.test(userId)) return errorState("Choose a person.");
     if (!(CAPABILITIES as readonly string[]).includes(capability)) return errorState("Choose a role.");
-    if (capability === "level_coordinator" && !(LEVEL_CODES as readonly string[]).includes(levelCode)) {
-      return errorState("Choose the level they represent.");
+    if (LEVEL_SCOPED.includes(capability) && !(LEVEL_CODES as readonly string[]).includes(levelCode)) {
+      return errorState(capability === "tutor" ? "Choose the level they tutor." : "Choose the level they represent.");
     }
     const supabase = await createServerSupabaseClient();
     const { error } = await supabase.rpc("grant_capability", {
       p_user: userId,
       p_cap: capability,
-      p_level: capability === "level_coordinator" ? levelCode : null,
+      p_level: LEVEL_SCOPED.includes(capability) ? levelCode : null,
       p_course: null,
       p_offering: null,
       p_expires: null,
@@ -48,7 +49,9 @@ export async function grantCapabilityAction(_previous: ActionState, formData: Fo
         ? "Department administrator grant created. Another administrator must approve it."
         : capability === "calendar_editor"
           ? "Calendar editor appointed until the end of the session."
-          : `Course representative for level ${levelCode} appointed.`
+          : capability === "tutor"
+            ? `Tutor for level ${levelCode} appointed. Their tutorials are reviewed before students see them.`
+            : `Course representative for level ${levelCode} appointed.`
     );
   } catch (error) {
     return errorState(accessErrorMessage(error, "The role could not be granted."));
@@ -89,5 +92,27 @@ export async function revokeCapabilityAction(_previous: ActionState, formData: F
     return successState("Removed.");
   } catch (error) {
     return errorState(accessErrorMessage(error, "The role could not be removed."));
+  }
+}
+
+/** Trust a tutor to publish to their own level without review, or withdraw it. Logged with the reason. */
+export async function setTutorPublishingAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await requireAdmin();
+    const id = String(formData.get("assignmentId") ?? "");
+    const mayPublish = String(formData.get("mayPublish") ?? "") === "true";
+    const reason = String(formData.get("reason") ?? "").trim();
+    if (!UUID.test(id)) return errorState("Invalid assignment.");
+    if (reason.length < 8) return errorState("Give a reason of at least 8 characters.");
+    const supabase = await createServerSupabaseClient();
+    const { error } = await supabase.rpc("set_tutor_publishing", { p_assignment: id, p_may_publish: mayPublish, p_reason: reason });
+    if (error) {
+      logServerError("staff.tutorPublishing", error);
+      return errorState(staffRpcMessage(error, "Publishing rights could not be changed."));
+    }
+    revalidateStaff();
+    return successState(mayPublish ? "Trusted to publish without review." : "Their tutorials need review again.");
+  } catch (error) {
+    return errorState(accessErrorMessage(error, "Publishing rights could not be changed."));
   }
 }

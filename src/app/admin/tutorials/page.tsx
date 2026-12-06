@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { AdminShell } from "@/components/shared/admin-shell";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { audienceBadge } from "@/features/audiences/schema";
-import { getOpenTutorialReports, getTutorialAdminList } from "@/features/tutorials/queries";
+import { getOpenTutorialReports, getTutorialAdminList, getTutorialEngagement } from "@/features/tutorials/queries";
+import { engagementLabel } from "@/features/tutorials/workspace";
+import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
 import { ResolveTutorialReport } from "./_components/review-forms";
 
 export const dynamic = "force-dynamic";
@@ -18,24 +20,30 @@ const TABS = [
 ] as const;
 
 export default async function AdminTutorialsPage(props: PageProps<"/admin/tutorials">) {
+  const access = await requireTutorialAuthorPage();
   const params = await props.searchParams;
-  const tab = TABS.find((t) => t.key === params.tab)?.key ?? "draft";
+  // Tutors write their own tutorials; reports are handled by course representatives and administrators.
+  const tabs = access.isStaff ? TABS : TABS.filter((t) => t.key !== "reported");
+  const tab = tabs.find((t) => t.key === params.tab)?.key ?? "draft";
   const [rows, reports] = await Promise.all([tab === "reported" ? Promise.resolve([]) : getTutorialAdminList(tab), getOpenTutorialReports()]);
+  const engagement = tab === "published" ? await getTutorialEngagement(rows.map((t) => t.id)) : new Map();
   return (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
-        <PageHeader eyebrow="Admin · Tutorials" title="Tutorials"
-          description="Curated videos for each level. Someone other than the creator reviews each one before students see it." />
+        <PageHeader eyebrow={access.isStaff ? "Admin · Tutorials" : "Tutor workspace"} title="Tutorials"
+          description={access.isStaff
+            ? "Curated videos for each level. Someone other than the creator reviews each one before students see it."
+            : `Your tutorials for level ${access.tutorLevels.join(", ")}. A course representative or administrator reviews each one before students see it.`} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Tutorial queues" className="flex flex-wrap gap-2 text-sm">
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <Link key={t.key} href={`/admin/tutorials?tab=${t.key}`} aria-current={t.key === tab ? "page" : undefined}
                 className={t.key === tab ? "rounded-lg bg-primary px-3 py-1.5 text-primary-foreground" : "rounded-lg border px-3 py-1.5 hover:bg-muted"}>
                 {t.label}{t.key === "reported" && reports.length ? ` (${reports.length})` : ""}
               </Link>
             ))}
           </nav>
-          <Button nativeButton={false} render={<Link href="/admin/tutorials/new" />}>New tutorial</Button>
+          <ButtonLink href="/admin/tutorials/new">New tutorial</ButtonLink>
         </div>
         {tab === "reported" ? (
           reports.length === 0 ? <p className="text-sm text-muted-foreground">No open reports.</p> : (
@@ -58,6 +66,7 @@ export default async function AdminTutorialsPage(props: PageProps<"/admin/tutori
                 <p className="text-xs text-muted-foreground">
                   {t.topic} · {audienceBadge(t.tutorial_audiences)} · review: {t.review_status.replace("_", " ")}
 {t.link_status !== "ok" && t.link_status !== "unchecked" ? ` · link: ${t.link_status.replace("_", " ")}` : ""}
+                  {engagementLabel(engagement.get(t.id)) ? ` · ${engagementLabel(engagement.get(t.id))}` : ""}
                 </p>
               </li>
             ))}

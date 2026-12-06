@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { ArrowLeft, ChevronRight, ExternalLink, Paperclip } from "lucide-react";
 import { AdminShell } from "@/components/shared/admin-shell";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/shared/stat-card";
@@ -87,10 +86,10 @@ export default async function AdminQuestsPage({
             </p>
             <h2 className="mt-1 text-2xl font-semibold">Quests &amp; submissions</h2>
           </div>
-          <Button variant="outline" size="sm" className="gap-2" nativeButton={false} render={<Link href="/admin" />}>
+          <ButtonLink variant="outline" size="sm" className="gap-2" href="/admin">
               <ArrowLeft className="h-4 w-4" />
               Back to overview
-            </Button>
+            </ButtonLink>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -180,18 +179,18 @@ export default async function AdminQuestsPage({
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <CardTitle className="text-base">Submission review</CardTitle>
               <nav aria-label="Filter submissions" className="flex flex-wrap gap-2">
-                <Button variant={activeStatus === "all" ? "default" : "outline"} aria-current={activeStatus === "all" ? "page" : undefined} size="sm" nativeButton={false} render={<Link href="/admin/quests" />}>
+                <ButtonLink variant={activeStatus === "all" ? "default" : "outline"} aria-current={activeStatus === "all" ? "page" : undefined} size="sm" href="/admin/quests">
                     All
-                  </Button>
-                <Button variant={activeStatus === "pending" ? "default" : "outline"} aria-current={activeStatus === "pending" ? "page" : undefined} size="sm" nativeButton={false} render={<Link href="/admin/quests?status=pending" />}>
+                  </ButtonLink>
+                <ButtonLink variant={activeStatus === "pending" ? "default" : "outline"} aria-current={activeStatus === "pending" ? "page" : undefined} size="sm" href="/admin/quests?status=pending">
                     Pending
-                  </Button>
-                <Button variant={activeStatus === "approved" ? "default" : "outline"} aria-current={activeStatus === "approved" ? "page" : undefined} size="sm" nativeButton={false} render={<Link href="/admin/quests?status=approved" />}>
+                  </ButtonLink>
+                <ButtonLink variant={activeStatus === "approved" ? "default" : "outline"} aria-current={activeStatus === "approved" ? "page" : undefined} size="sm" href="/admin/quests?status=approved">
                     Approved
-                  </Button>
-                <Button variant={activeStatus === "rejected" ? "default" : "outline"} aria-current={activeStatus === "rejected" ? "page" : undefined} size="sm" nativeButton={false} render={<Link href="/admin/quests?status=rejected" />}>
+                  </ButtonLink>
+                <ButtonLink variant={activeStatus === "rejected" ? "default" : "outline"} aria-current={activeStatus === "rejected" ? "page" : undefined} size="sm" href="/admin/quests?status=rejected">
                     Rejected
-                  </Button>
+                  </ButtonLink>
               </nav>
             </div>
           </CardHeader>

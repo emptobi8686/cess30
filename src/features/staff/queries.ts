@@ -13,6 +13,7 @@ export type StaffAssignmentRow = {
   granted_at: string;
   granted_by: string;
   reason: string;
+  may_publish: boolean;
   profiles: { full_name: string; matric_number: string | null } | null;
 };
 
@@ -21,7 +22,7 @@ export async function getStaffAssignments(): Promise<StaffAssignmentRow[]> {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("staff_assignments")
-    .select("id, user_id, capability, level_code, status, expires_at, granted_at, granted_by, reason, profiles!staff_assignments_user_id_fkey ( full_name, matric_number )")
+    .select("id, user_id, capability, level_code, status, expires_at, granted_at, granted_by, reason, may_publish, profiles!staff_assignments_user_id_fkey ( full_name, matric_number )")
     .neq("status", "revoked")
     .order("granted_at", { ascending: false });
   if (error) throw new Error("Could not load staff assignments.");

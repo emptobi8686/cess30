@@ -88,6 +88,23 @@ describe("staff capabilities", () => {
     assert.equal(resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" }).canEditCalendar, false);
   });
 
+  test("a tutor may author tutorials but is not staff and does not edit the calendar", () => {
+    const ctx = resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "tutor", level_code: "300" },
+      { capability: "tutor", level_code: "200" },
+    ]);
+    assert.deepEqual(ctx.tutorLevels, ["200", "300"]);
+    assert.equal(ctx.canAuthorTutorials, true);
+    assert.equal(ctx.isStaff, false);
+    assert.deepEqual(ctx.staffLevels, []);
+    assert.equal(ctx.canEditCalendar, false);
+  });
+
+  test("staff author tutorials; plain students do not", () => {
+    assert.equal(resolveAccess("u1", [{ role: "admin" }], { verification_status: "verified" }).canAuthorTutorials, true);
+    assert.equal(resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" }).canAuthorTutorials, false);
+  });
+
   test("no capabilities means not staff", () => {
     const ctx = resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" });
     assert.equal(ctx.isStaff, false);

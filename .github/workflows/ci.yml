@@ -77,6 +77,8 @@ jobs:
           } >> "$GITHUB_ENV"
           psql "$(get DB_URL)" -v ON_ERROR_STOP=1 -f supabase/tests/e2e_seed.sql
           echo "E2E_SUPABASE=1" >> "$GITHUB_ENV"
+          # Production runs with Tutorials on; test the same build.
+          echo "NEXT_PUBLIC_FEATURE_TUTORIALS=true" >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -- --trace off
       - if: failure()

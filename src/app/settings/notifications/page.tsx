@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { DashboardShell } from "@/components/shared/dashboard-shell";
 import { NotificationPreferencesForm } from "@/components/shared/notifications/notification-preferences-form";
 import { PushDeviceSettings } from "@/components/shared/notifications/push-device-settings";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import {
   getNotificationDevices,
   getNotificationPreferences,
@@ -27,9 +26,9 @@ export default async function NotificationSettingsPage() {
           title="Choose your updates"
           description="Control in-app reminders, browser push, quiet hours, and registered devices."
           action={
-            <Button variant="outline" nativeButton={false} render={<Link href="/notifications" />}>
+            <ButtonLink variant="outline" href="/notifications">
               Open notification centre
-            </Button>
+            </ButtonLink>
           }
         />
         <div className="grid gap-4 xl:grid-cols-2">

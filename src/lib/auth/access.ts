@@ -16,7 +16,7 @@ export type AccessLevel = "none" | "read" | "full";
 export type AppRole = "student" | "admin";
 
 /** Staff capabilities approved by decision 0004 (P7). */
-export type Capability = "department_admin" | "level_coordinator" | "calendar_editor";
+export type Capability = "department_admin" | "level_coordinator" | "calendar_editor" | "tutor";
 
 export type CapabilityRow = { capability: string; level_code: string | null };
 
@@ -32,6 +32,10 @@ export type AccessContext = {
   isStaff: boolean;
   /** Admin, or holds the calendar_editor capability (edits sessions, semesters and calendar events). */
   canEditCalendar: boolean;
+  /** Levels this user tutors (sorted). Tutors write their own tutorials and nothing else; they are not staff. */
+  tutorLevels: string[];
+  /** Admin, course rep or tutor: may open the tutorial workspace. */
+  canAuthorTutorials: boolean;
 };
 
 const KNOWN_ROLES: readonly AppRole[] = ["student", "admin"];
@@ -71,14 +75,25 @@ export function resolveAccess(
     )
   ).sort();
 
+  const tutorLevels = Array.from(
+    new Set(
+      capabilityRows
+        .filter((row) => row.capability === "tutor" && row.level_code)
+        .map((row) => row.level_code as string)
+    )
+  ).sort();
+  const isStaff = isAdmin || staffLevels.length > 0;
+
   return {
     userId,
     isAdmin,
     roles,
     verificationStatus,
     staffLevels,
-    isStaff: isAdmin || staffLevels.length > 0,
+    isStaff,
     canEditCalendar: isAdmin || capabilityRows.some((row) => row.capability === "calendar_editor"),
+    tutorLevels,
+    canAuthorTutorials: isStaff || tutorLevels.length > 0,
   };
 }
 

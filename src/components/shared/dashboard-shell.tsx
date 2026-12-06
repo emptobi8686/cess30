@@ -40,6 +40,7 @@ import {
   type StudentSection,
 } from "@/components/shared/student-nav";
 import { createClient } from "@/lib/supabase/client";
+import { workspaceHref } from "@/components/shared/admin-nav";
 
 const SECTION_ICONS: Record<StudentSection, ShellNavItem["icon"]> = {
   Home: HomeIcon,
@@ -119,21 +120,21 @@ function SectionTabs({ section, page }: { section: StudentSection | null; page: 
   );
 }
 
-/** True when the signed-in user holds any staff role. Navigation only: every write is checked by the database. */
-function useHasWorkspace(): boolean {
-  const [hasWorkspace, setHasWorkspace] = useState(false);
+/** Where this user's workspace starts, or null. Navigation only: every write is checked by the database. */
+function useWorkspaceHref(): string | null {
+  const [href, setHref] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     void createClient()
       .rpc("my_capabilities")
       .then(({ data }) => {
-        if (active) setHasWorkspace(Array.isArray(data) && data.length > 0);
+        if (active) setHref(Array.isArray(data) ? workspaceHref(data as Array<{ capability: string }>) : null);
       });
     return () => {
       active = false;
     };
   }, []);
-  return hasWorkspace;
+  return href;
 }
 
 function ProfileMenu({
@@ -144,7 +145,7 @@ function ProfileMenu({
   avatarUrl?: string | null;
 }) {
   const [isPending, startTransition] = useTransition();
-  const hasWorkspace = useHasWorkspace();
+  const workspace = useWorkspaceHref();
 
   function handleSignOut() {
     startTransition(async () => {
@@ -192,10 +193,10 @@ function ProfileMenu({
           <Settings className="h-4 w-4" aria-hidden />
           Settings and install app
         </DropdownMenuItem>
-        {hasWorkspace ? (
+        {workspace ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="gap-2" render={<Link href="/admin" />}>
+            <DropdownMenuItem className="gap-2" render={<Link href={workspace} />}>
               <Briefcase className="h-4 w-4" aria-hidden />
               Workspace
             </DropdownMenuItem>

@@ -2,7 +2,6 @@
 
 import { useActionState } from "react";
 import { Clock, ShieldCheck } from "lucide-react";
-import Link from "next/link";
 import { DashboardShell } from "@/components/shared/dashboard-shell";
 import { AvatarControls } from "./avatar-controls";
 import { PlacementSection } from "./placement-section";
@@ -17,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -248,7 +248,7 @@ export function ProfileSettingsClient({
         </div>
 
         <div className="mt-4">
-          <Button variant="outline" nativeButton={false} render={<Link href="/settings" />}>← Back to settings</Button>
+          <ButtonLink variant="outline" href="/settings">← Back to settings</ButtonLink>
         </div>
       </div>
     </DashboardShell>

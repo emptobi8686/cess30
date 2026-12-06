@@ -35,9 +35,21 @@ const KIND_LABELS: Record<AudienceKind, string> = {
  * Chooses who sees an announcement or quest. Serialises a JSON list into a hidden input.
  * Course representatives only get targets inside their own levels; the database re-checks.
  */
-export function AudiencePicker({ name, defaultValue = [], id = "audience" }: { name: string; defaultValue?: AudienceInput[]; id?: string }) {
+export function AudiencePicker({
+  name,
+  defaultValue = [],
+  id = "audience",
+  levels,
+}: {
+  name: string;
+  defaultValue?: AudienceInput[];
+  id?: string;
+  /** Overrides the levels on offer (tutorials: staff levels plus tutor levels). */
+  levels?: string[];
+}) {
   const { isAdmin } = useStaffAccess();
-  const allowedLevels = useAllowedLevels();
+  const staffLevels = useAllowedLevels();
+  const allowedLevels = levels ?? staffLevels;
   const options = useContext(OptionsContext);
   const courses = useMemo(() => options.courses.filter((c) => allowedLevels.includes(c.level)), [options.courses, allowedLevels]);
   const offerings = useMemo(() => options.offerings.filter((o) => allowedLevels.includes(o.level)), [options.offerings, allowedLevels]);

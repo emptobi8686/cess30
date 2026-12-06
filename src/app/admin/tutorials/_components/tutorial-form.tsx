@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { AudiencePicker } from "@/components/shared/audience-picker";
 import { FormStatus } from "@/components/shared/form-status";
-import { useAllowedLevels, useStaffAccess } from "@/components/shared/staff-access";
+import { useStaffAccess, useTutorialLevels } from "@/components/shared/staff-access";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +18,7 @@ const SELECT = "h-9 w-full rounded-lg border border-input bg-background px-2 tex
 export function TutorialForm({ tutorial, courses }: { tutorial?: TutorialRow; courses: Array<{ id: string; label: string; level: string }> }) {
   const [state, action, pending] = useActionState(tutorial ? updateTutorialAction : createTutorialAction, IDLE_ACTION_STATE);
   const { isAdmin } = useStaffAccess();
-  const levels = useAllowedLevels();
+  const levels = useTutorialLevels();
   return (
     <form action={action} className="space-y-4">
       {tutorial ? <input type="hidden" name="tutorialId" value={tutorial.id} /> : null}
@@ -64,7 +64,7 @@ export function TutorialForm({ tutorial, courses }: { tutorial?: TutorialRow; co
         <Label htmlFor="tu-objectives">Learning objectives (one per line, up to 8)</Label>
         <Textarea id="tu-objectives" name="learning_objectives" required defaultValue={tutorial?.learning_objectives.join("\n") ?? ""} />
       </div>
-      <AudiencePicker name="audiences" id="tu-audience" defaultValue={toAudienceInputs(tutorial?.tutorial_audiences)} />
+      <AudiencePicker name="audiences" id="tu-audience" levels={levels} defaultValue={toAudienceInputs(tutorial?.tutorial_audiences)} />
       <Button type="submit" disabled={pending}>{tutorial ? "Save changes" : "Create draft"}</Button>
       <FormStatus state={state} />
     </form>

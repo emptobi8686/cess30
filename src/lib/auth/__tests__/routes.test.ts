@@ -31,6 +31,8 @@ describe("routeAccessLevel", () => {
     ["/admin/academic/calendar/abc", "calendar"],
     ["/admin/academic/review", "admin"],
     ["/admin/academic/placements", "staff"],
+    ["/admin/tutorials", "tutor"],
+    ["/admin/tutorials/new", "tutor"],
     ["/suspended", "suspended-page"],
     ["/dashboardx", "public"],
   ];
@@ -109,6 +111,20 @@ describe("course representative routes (decision 0004)", () => {
     }
     for (const path of ["/admin", "/admin/timetable", "/admin/staff", "/admin/verifications", "/admin/academic/review"]) {
       assert.deepEqual(routeDecision(editor, path), { action: "redirect", to: "/access-denied" }, path);
+    }
+  });
+
+  test("a tutor reaches the tutorial workspace and nothing else", () => {
+    const tutor = resolveAccess("u4", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "tutor", level_code: "200" },
+    ]);
+    for (const path of ["/admin/tutorials", "/admin/tutorials/new", "/admin/tutorials/abc"]) {
+      assert.deepEqual(routeDecision(tutor, path), { action: "allow" }, path);
+      assert.deepEqual(routeDecision(rep, path), { action: "allow" }, path);
+      assert.deepEqual(routeDecision(ctx("verified"), path), { action: "redirect", to: "/access-denied" }, path);
+    }
+    for (const path of ["/admin", "/admin/announcements", "/admin/quests", "/admin/academic/calendar", "/admin/staff"]) {
+      assert.deepEqual(routeDecision(tutor, path), { action: "redirect", to: "/access-denied" }, path);
     }
   });
 

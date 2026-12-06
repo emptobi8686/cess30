@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/shared/dashboard-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { TimetableAgendaView, TimetableWeeklyView } from "@/components/shared/timetable-grid";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { requireUserSession } from "@/lib/supabase/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getLagosDateString, getWeekDates, formatWeekLabel } from "@/lib/dates";
@@ -59,19 +59,19 @@ export default async function TimetablePage(props: PageProps<"/timetable">) {
         {/* Controls */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon-sm" aria-label="Previous week" nativeButton={false} render={<Link href={`/timetable?view=${view}&week=${prevWeek}`} />}>
+            <ButtonLink variant="outline" size="icon-sm" aria-label="Previous week" href={`/timetable?view=${view}&week=${prevWeek}`}>
                 <ChevronLeft className="h-4 w-4" />
-              </Button>
+              </ButtonLink>
             <span className="min-w-[180px] text-center text-sm font-medium text-foreground">
               {weekLabel}
             </span>
-            <Button variant="outline" size="icon-sm" aria-label="Next week" nativeButton={false} render={<Link href={`/timetable?view=${view}&week=${nextWeek}`} />}>
+            <ButtonLink variant="outline" size="icon-sm" aria-label="Next week" href={`/timetable?view=${view}&week=${nextWeek}`}>
                 <ChevronRight className="h-4 w-4" />
-              </Button>
+              </ButtonLink>
             {weekOffset !== 0 && (
-              <Button variant="ghost" size="sm" className="text-xs" nativeButton={false} render={<Link href={`/timetable?view=${view}&week=0`} />}>
+              <ButtonLink variant="ghost" size="sm" className="text-xs" href={`/timetable?view=${view}&week=0`}>
                   This week
-                </Button>
+                </ButtonLink>
             )}
           </div>
 

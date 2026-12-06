@@ -80,3 +80,27 @@ describe("calendar guard", () => {
     assert.throws(() => assertAccess(suspended, "calendar"), deniedWith("suspended"));
   });
 });
+
+describe("tutorial author guard", () => {
+  const tutor = (status: string) =>
+    resolveAccess("u1", [{ role: "student" }], { verification_status: status }, [{ capability: "tutor", level_code: "200" }]);
+
+  test("allows tutors, course reps and admins; refuses students", () => {
+    const rep = resolveAccess("u2", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "level_coordinator", level_code: "200" },
+    ]);
+    assert.equal(assertAccess(tutor("verified"), "author").userId, "u1");
+    assert.equal(assertAccess(rep, "author").userId, "u2");
+    assert.equal(assertAccess(ctx("verified", ["admin"]), "author").isAdmin, true);
+    assert.throws(() => assertAccess(ctx("verified"), "author"), deniedWith("forbidden"));
+  });
+
+  test("a tutor never passes the staff guard (review, reports, removal)", () => {
+    assert.throws(() => assertAccess(tutor("verified"), "staff"), deniedWith("forbidden"));
+  });
+
+  test("an unverified or suspended tutor is refused", () => {
+    assert.throws(() => assertAccess(tutor("pending"), "author"), deniedWith("forbidden"));
+    assert.throws(() => assertAccess(tutor("suspended"), "author"), deniedWith("forbidden"));
+  });
+});

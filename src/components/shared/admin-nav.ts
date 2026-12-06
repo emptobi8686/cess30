@@ -5,6 +5,7 @@ import { FEATURES } from "@/config/features";
  *   staff    → administrators and course representatives
  *   admin    → administrators only
  *   calendar → administrators and calendar editors
+ *   tutor    → administrators, course representatives and tutors
  */
 export const ADMIN_NAV = [
   { label: "Overview", href: "/admin", access: "staff" },
@@ -15,13 +16,13 @@ export const ADMIN_NAV = [
   { label: "Quests", href: "/admin/quests", access: "staff" },
   { label: "Courses", href: "/admin/courses", access: "staff" },
   { label: "Academic", href: "/admin/academic", access: "staff" },
-  { label: "Tutorials", href: "/admin/tutorials", access: "staff" },
+  { label: "Tutorials", href: "/admin/tutorials", access: "tutor" },
   { label: "Staff", href: "/admin/staff", access: "admin" },
 ] as const;
 
 export type AdminNavLabel = (typeof ADMIN_NAV)[number]["label"];
 
-export type AdminNavAccess = { isAdmin: boolean; isStaff: boolean; canEditCalendar: boolean };
+export type AdminNavAccess = { isAdmin: boolean; isStaff: boolean; canEditCalendar: boolean; isTutor?: boolean };
 
 export function visibleAdminNav(access: AdminNavAccess, features: { tutorials: boolean } = FEATURES) {
   return ADMIN_NAV.filter((item) => {
@@ -29,6 +30,19 @@ export function visibleAdminNav(access: AdminNavAccess, features: { tutorials: b
     if (access.isAdmin) return true;
     if (item.access === "staff") return access.isStaff;
     if (item.access === "calendar") return access.canEditCalendar;
+    if (item.access === "tutor") return access.isStaff || Boolean(access.isTutor);
     return false;
   });
+}
+
+/**
+ * Where the "Workspace" menu item leads: the overview for staff, otherwise the first area
+ * this person can open (a calendar editor or tutor would be refused at /admin). Null: no workspace.
+ */
+export function workspaceHref(capabilities: Array<{ capability: string }>): string | null {
+  const held = new Set(capabilities.map((row) => row.capability));
+  if (held.has("department_admin") || held.has("level_coordinator")) return "/admin";
+  if (held.has("calendar_editor")) return "/admin/academic/calendar";
+  if (held.has("tutor")) return "/admin/tutorials";
+  return null;
 }

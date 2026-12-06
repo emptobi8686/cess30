@@ -259,6 +259,24 @@ const placements = [
   profiles: { full_name: people.find((x) => x.id === p.student_id)?.full_name ?? "Student", matric_number: "190404001" },
 }));
 
+const tutorials = [
+  ["Shear force and bending moment diagrams", "Beams", 0, 14],
+  ["Method of joints for plane trusses with a deliberately long title to test wrapping", "Trusses", 0, 22],
+  ["Effective stress in saturated soils", "Soils", 1, 18],
+  ["Moment distribution for continuous beams", "Beams", 0, 31],
+  ["Introduction to surveying levels", "Surveying", null, 9],
+].map(([title, topic, ci, minutes], i) => ({
+  id: uuid(1600 + i), title, description: "Worked examples with the lecture notation.", topic,
+  course_id: ci === null ? null : courses[ci].id, level_code: "200", source_type: i === 2 ? "external_platform" : "youtube",
+  provider: i === 2 ? "other_allowlisted" : "youtube", provider_video_id: i === 2 ? null : "dQw4w9WgXcQ",
+  external_url: i === 2 ? "https://ocw.mit.edu/x" : "https://www.youtube.com/watch?v=dQw4w9WgXcQ", embed_allowed: i !== 2,
+  creator_name: "NPTEL", provider_name: i === 2 ? "ocw.mit.edu" : "YouTube", duration_seconds: minutes * 60,
+  learning_objectives: ["Draw the diagram", "Find the maximum moment"], status: "published", review_status: "approved",
+  is_ai_generated: false, ai_tool: null, ai_disclosure: null, academic_reviewer_id: uuid(903), reviewed_at: ago(200),
+  review_notes: "Checked against the notes.", link_status: "ok", created_by: uuid(903), published_at: ago(100 + i * 50),
+  self_published: false, tutorial_audiences: [{ audience_kind: "level", level_code: "200", course_id: null, offering_id: null }],
+}));
+
 const tables = {
   profiles,
   user_roles: [{ id: uuid(2), user_id: IDS.admin, role: "admin", assigned_by: IDS.admin, created_at: ago(900) }],
@@ -299,7 +317,7 @@ const tables = {
   migration_review_items: [],
   admin_migration_review: [],
   profile_verification_history: [],
-  tutorials: [],
+  tutorials,
   academic_events: [
     { kind: "registration", title: "Course registration", offset: 2, len: 4, status: "published", version: 1 },
     { kind: "exam", title: "First semester examinations", offset: 9, len: 12, status: "published", version: 2, location: "Faculty of Engineering halls" },
@@ -326,7 +344,7 @@ const tables = {
     { id: 3, entity: "event", entity_id: uuid(1501), action: "created", status: "draft", old_values: null, new_values: {}, reason: null, changed_at: ago(300) },
   ],
   tutorial_playlists: [],
-  tutorial_progress: [],
+  tutorial_progress: [{ tutorial_id: tutorials[0].id, status: "in_progress", percent_watched: 40 }, { tutorial_id: tutorials[3].id, status: "completed", percent_watched: 100 }],
   tutorial_saves: [],
 };
 
@@ -347,11 +365,13 @@ const rpcs = {
   get_leaderboard: () => leaderboard,
   get_lagos_date: () => day(0),
   search_library: () => library,
-  search_tutorials: () => [],
+  search_tutorials: () => tutorials,
+  popular_tutorials: () => tutorials.slice(0, 2).map((t) => ({ tutorial_id: t.id, completions: 6 })),
+  tutorial_engagement: () => tutorials.map((t, i) => ({ tutorial_id: t.id, saves: i + 2, completions: i })),
   managed_quest_ids: () => quests.map((q) => q.id),
   managed_announcement_ids: () => announcements.map((a) => a.id),
   managed_library_resource_ids: () => library.map((l) => l.id),
-  managed_tutorial_ids: () => [],
+  managed_tutorial_ids: () => tutorials.map((t) => t.id),
   can_manage_library_resource: () => true,
   can_manage_tutorial: () => true,
 };

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 
 /** Shared body for route error boundaries: friendly copy, retry, and a digest for support. */
 export function RouteError({
@@ -27,9 +27,9 @@ export function RouteError({
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button onClick={reset}>Try again</Button>
-        <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>
+        <ButtonLink variant="outline" href="/dashboard">
           Go to dashboard
-        </Button>
+        </ButtonLink>
       </div>
     </main>
   );

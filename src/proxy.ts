@@ -65,11 +65,11 @@ export async function proxy(request: NextRequest) {
   }
 
   const areaLevel = routeAccessLevel(pathname);
-  const isStaffArea = areaLevel === "staff" || areaLevel === "admin" || areaLevel === "calendar";
+  const isStaffArea = areaLevel === "staff" || areaLevel === "admin" || areaLevel === "calendar" || areaLevel === "tutor";
   const [{ data: roleRows }, { data: profile }, capabilities] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", user.id),
     supabase.from("profiles").select("verification_status").eq("id", user.id).maybeSingle(),
-    // Staff capabilities (course rep, calendar editor) only matter for the admin area.
+    // Staff capabilities (course rep, calendar editor, tutor) only matter for the admin area.
     isStaffArea ? supabase.rpc("my_capabilities") : Promise.resolve({ data: [] }),
   ]);
 
