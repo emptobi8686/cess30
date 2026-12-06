@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AdminShell } from "@/components/shared/admin-shell";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { audienceBadge } from "@/features/audiences/schema";
 import { getOpenTutorialReports, getTutorialAdminList, getTutorialEngagement } from "@/features/tutorials/queries";
@@ -43,7 +43,7 @@ export default async function AdminTutorialsPage(props: PageProps<"/admin/tutori
               </Link>
             ))}
           </nav>
-          <Button nativeButton={false} render={<Link href="/admin/tutorials/new" />}>New tutorial</Button>
+          <ButtonLink href="/admin/tutorials/new">New tutorial</ButtonLink>
         </div>
         {tab === "reported" ? (
           reports.length === 0 ? <p className="text-sm text-muted-foreground">No open reports.</p> : (

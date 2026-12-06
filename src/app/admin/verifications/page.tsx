@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Search } from "lucide-react";
 import { AdminShell } from "@/components/shared/admin-shell";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -54,10 +55,10 @@ export default async function AdminVerificationsPage({
             </p>
             <h2 className="mt-1 text-2xl font-semibold">Student matriculation review</h2>
           </div>
-          <Button variant="outline" size="sm" className="gap-2" nativeButton={false} render={<Link href="/admin" />}>
+          <ButtonLink variant="outline" size="sm" className="gap-2" href="/admin">
               <ArrowLeft className="h-4 w-4" />
               Back to overview
-            </Button>
+            </ButtonLink>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
@@ -119,9 +120,9 @@ export default async function AdminVerificationsPage({
                   : "/admin/verifications";
 
                 return (
-                  <Button key={status} variant={isActive ? "default" : "outline"} aria-current={isActive ? "page" : undefined} size="sm" className="capitalize" nativeButton={false} render={<Link href={filterHref} />}>
+                  <ButtonLink key={status} variant={isActive ? "default" : "outline"} aria-current={isActive ? "page" : undefined} size="sm" className="capitalize" href={filterHref}>
                       {status === "all" ? "All" : getVerificationStatusLabel(status)}
-                    </Button>
+                    </ButtonLink>
                 );
               })}
             </div>

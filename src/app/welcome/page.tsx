@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { PlacementSection } from "@/app/settings/profile/_components/placement-section";
 import { getAcademicContext } from "@/features/academic/context";
 import { safeNextPath } from "@/lib/auth/safe-next";
@@ -51,9 +51,9 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
         </Card>
         {hasMatric && academic ? <PlacementSection academic={academic} /> : null}
         {hasMatric ? (
-          <Button nativeButton={false} render={<Link href={next} />} className="w-full">
+          <ButtonLink href={next} className="w-full">
             Go to my dashboard
-          </Button>
+          </ButtonLink>
         ) : (
           <p className="text-center text-xs text-muted-foreground">
             Not now? <Link href={next} className="underline">Skip to the dashboard</Link>. You can add it later in your profile.

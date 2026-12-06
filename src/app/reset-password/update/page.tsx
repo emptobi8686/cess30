@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { ArrowLeft, KeyRound, Loader2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -90,8 +91,8 @@ export default function UpdatePasswordPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
-            <Button nativeButton={false} render={<Link href="/reset-password" />}>Request a new link</Button>
-            <Button variant="outline" nativeButton={false} render={<Link href="/login" />}>Back to login</Button>
+            <ButtonLink href="/reset-password">Request a new link</ButtonLink>
+            <ButtonLink variant="outline" href="/login">Back to login</ButtonLink>
           </CardContent>
         </Card>
       </main>

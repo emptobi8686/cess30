@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { Bell, LogOut, User } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { DashboardShell } from "@/components/shared/dashboard-shell";
 import { PageHeader } from "@/components/shared/page-header";
 import { PwaInstallCard } from "@/components/shared/pwa-install-card";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { requireUserSession } from "@/lib/supabase/auth";
 
 export const dynamic = "force-dynamic";
@@ -30,9 +30,9 @@ export default async function SettingsPage() {
                 </p>
               </div>
             </div>
-            <Button nativeButton={false} render={<Link href="/settings/profile" />}>
+            <ButtonLink href="/settings/profile">
               Open profile settings
-            </Button>
+            </ButtonLink>
           </section>
           <PwaInstallCard />
           <section className="rounded-xl border border-border/80 bg-card p-5">
@@ -45,9 +45,9 @@ export default async function SettingsPage() {
                 </p>
               </div>
             </div>
-            <Button nativeButton={false} render={<Link href="/settings/notifications" />}>
+            <ButtonLink href="/settings/notifications">
               Manage notifications
-            </Button>
+            </ButtonLink>
           </section>
 
           <section className="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-sm">

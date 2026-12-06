@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { DashboardShell } from "@/components/shared/dashboard-shell";
 import { PageHeader } from "@/components/shared/page-header";
 import { VideoEmbed } from "@/components/shared/video-embed";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 import { getMyTutorialState, getRelatedTutorials, getTutorialForStudent } from "@/features/tutorials/student-queries";
@@ -34,10 +34,9 @@ export default async function TutorialPage(props: PageProps<"/tutorials/[id]">) 
         <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
           <div className="space-y-3 lg:col-span-2">
             {embed ? <VideoEmbed embedUrl={embed} title={t.title} /> : null}
-            <Button variant={embed ? "ghost" : "default"} nativeButton={false}
-              render={<a href={t.external_url} target="_blank" rel="noopener noreferrer" />}>
+            <a href={t.external_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: embed ? "ghost" : "default" })}>
               <ExternalLink className="mr-2 h-4 w-4" /> Open on {providerLabel}
-            </Button>
+            </a>
             <div className="flex flex-wrap items-start gap-3">
               <CompletionToggle tutorialId={t.id} initial={mine.progress.get(t.id)?.status === "completed"} />
               <SaveToggle tutorialId={t.id} initial={mine.saved.has(t.id)} />

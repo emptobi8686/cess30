@@ -15,7 +15,7 @@ test.describe("tutors (W4)", () => {
     await admin.goto("/admin/staff?q=900000007");
     await admin.getByLabel("Role for Carl Carryover").selectOption("tutor");
     await admin.getByLabel("Level").selectOption("300");
-    await admin.getByLabel("Reason").fill("Strong in structures; tutoring level 300");
+    await admin.getByLabel("Reason", { exact: true }).fill("Strong in structures; tutoring level 300");
     await admin.getByRole("button", { name: "Grant" }).click();
     await expect(admin.getByText("Tutor for level 300 appointed.")).toBeVisible();
 
@@ -35,7 +35,7 @@ test.describe("tutors (W4)", () => {
     const row = admin.getByRole("listitem").filter({ hasText: "Carl Carryover" }).filter({ hasText: "Tutor" });
     await expect(row.getByText("reviewed before publishing")).toBeVisible();
     await row.getByText("Trust to publish without review").click();
-    await row.getByLabel("Reason").fill("Ten accurate tutorials this term");
+    await row.getByLabel("Why (recorded)").fill("Ten accurate tutorials this term");
     await row.getByRole("button", { name: "Trust Carl Carryover" }).click();
     await expect(admin.getByText("Trusted to publish without review.")).toBeVisible();
     await admin.reload();

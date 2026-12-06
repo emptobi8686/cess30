@@ -78,7 +78,7 @@ export function TutorPublishingForm({ assignmentId, name, mayPublish }: { assign
         <input type="hidden" name="assignmentId" value={assignmentId} />
         <input type="hidden" name="mayPublish" value={mayPublish ? "false" : "true"} />
         <div className="space-y-1">
-          <Label htmlFor={reasonId}>Reason</Label>
+          <Label htmlFor={reasonId}>Why (recorded)</Label>
           <Input id={reasonId} name="reason" minLength={8} maxLength={300} required className="h-8 max-w-56"
             placeholder={mayPublish ? "e.g. Accuracy concerns raised" : "e.g. Ten accurate tutorials this term"} />
         </div>

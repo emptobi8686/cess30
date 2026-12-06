@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DashboardShell } from "@/components/shared/dashboard-shell";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getAcademicContext } from "@/features/academic/context";
@@ -130,7 +131,7 @@ export default async function TutorialsPage(props: PageProps<"/tutorials">) {
             </div>
             <div className="flex gap-2">
               <Button type="submit">Search</Button>
-              {filters.active ? <Button variant="ghost" nativeButton={false} render={<Link href="/tutorials" />}>Clear</Button> : null}
+              {filters.active ? <ButtonLink variant="ghost" href="/tutorials">Clear</ButtonLink> : null}
             </div>
           </form>
         </CardContent></Card>
