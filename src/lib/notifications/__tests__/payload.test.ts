@@ -1,6 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { buildPushPayload } from "@/lib/notifications/payload";
+import type { AppNotification } from "@/types";
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "@/lib/notifications/defaults";
 import { lectureCourse, eligibleNotificationProfiles } from "@/lib/notifications/rows";
 
@@ -24,15 +25,28 @@ describe("buildPushPayload", () => {
     assert.equal(t("study_reminder"), "Study session reminder");
     assert.equal(t("system"), "BLUEPRINT update");
   });
+  test("the W6 kinds have their own titles", () => {
+    const t = (notification_type: AppNotification["notification_type"]) =>
+      buildPushPayload({ id: "n", notification_type, title: "T", action_url: "/quests" }).title;
+    assert.equal(t("lecture_change"), "Timetable change");
+    assert.equal(t("calendar"), "Academic calendar");
+    assert.equal(t("quest"), "New quest");
+    assert.equal(t("quest_deadline"), "Quest due soon");
+    assert.equal(t("quest_decision"), "Quest reviewed");
+    assert.equal(t("tutorial"), "New tutorial");
+  });
 });
 
 describe("DEFAULT_NOTIFICATION_PREFERENCES (BP-048)", () => {
-  test("mirrors the column defaults in 013_notifications.sql", () => {
+  test("mirrors the column defaults in 013_notifications.sql and 049_notification_matrix.sql", () => {
     assert.deepEqual(DEFAULT_NOTIFICATION_PREFERENCES, {
       push_enabled: false,
       lecture_reminders_enabled: true,
       study_reminders_enabled: true,
       announcement_notifications_enabled: true,
+      quest_notifications_enabled: true,
+      tutorial_notifications_enabled: true,
+      calendar_notifications_enabled: true,
       lecture_reminder_minutes: 30,
       quiet_hours_enabled: false,
       quiet_hours_start: "22:00",

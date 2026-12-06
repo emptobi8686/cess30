@@ -35,9 +35,15 @@ const CATEGORY: Record<AppNotification["notification_type"], string> = {
   study_reminder: "Study reminder",
   announcement: "Announcement",
   system: "System",
+  lecture_change: "Timetable change",
+  calendar: "Calendar",
+  quest: "Quest",
+  quest_deadline: "Quest due",
+  quest_decision: "Quest review",
+  tutorial: "Tutorial",
 };
 
-const REMINDERS = new Set(["lecture_reminder", "study_reminder"]);
+const REMINDERS = new Set(["lecture_reminder", "study_reminder", "quest_deadline"]);
 
 type NotificationRow = Pick<
   AppNotification,
