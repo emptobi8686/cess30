@@ -10,7 +10,7 @@ import { studentAccessLevel, type AccessContext } from "@/lib/auth/access";
 
 export const ACCESS_DENIED_MESSAGE = "You do not have access to this action.";
 
-export type AccessNeed = "admin" | "staff" | "read" | "full";
+export type AccessNeed = "admin" | "staff" | "calendar" | "read" | "full";
 
 export class AccessDeniedError extends Error {
   readonly code: "unauthenticated" | "forbidden" | "suspended";
@@ -28,6 +28,12 @@ export function assertAccess(ctx: AccessContext | null, need: AccessNeed): Acces
 
   if (need === "admin") {
     if (!ctx.isAdmin) throw new AccessDeniedError("forbidden");
+    return ctx;
+  }
+
+  if (need === "calendar") {
+    if (!ctx.canEditCalendar) throw new AccessDeniedError("forbidden");
+    if (!ctx.isAdmin && studentAccessLevel(ctx) === "none") throw new AccessDeniedError("suspended");
     return ctx;
   }
 
@@ -72,6 +78,11 @@ export async function requireAdmin(): Promise<AccessContext> {
  */
 export async function requireStaff(): Promise<AccessContext> {
   return assertAccess(await loadAccessContext(), "staff");
+}
+
+/** Administrators and calendar editors. The calendar RPCs check can_edit_calendar() again. */
+export async function requireCalendarEditor(): Promise<AccessContext> {
+  return assertAccess(await loadAccessContext(), "calendar");
 }
 
 export async function requireStudentAccess(need: "read" | "full"): Promise<AccessContext> {

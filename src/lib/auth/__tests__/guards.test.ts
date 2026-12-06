@@ -57,3 +57,26 @@ describe("staff guard", () => {
     assert.throws(() => assertAccess(rep, "admin"), AccessDeniedError);
   });
 });
+
+describe("calendar guard", () => {
+  test("allows admins and calendar editors, refuses course reps and students", () => {
+    const editor = resolveAccess("u1", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "calendar_editor", level_code: null },
+    ]);
+    const rep = resolveAccess("u2", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "level_coordinator", level_code: "200" },
+    ]);
+    assert.equal(assertAccess(editor, "calendar").userId, "u1");
+    assert.equal(assertAccess(ctx("verified", ["admin"]), "calendar").isAdmin, true);
+    assert.throws(() => assertAccess(rep, "calendar"), deniedWith("forbidden"));
+    assert.throws(() => assertAccess(ctx("verified"), "calendar"), deniedWith("forbidden"));
+    assert.throws(() => assertAccess(editor, "staff"), deniedWith("forbidden"));
+  });
+
+  test("a suspended calendar editor is refused", () => {
+    const suspended = resolveAccess("u1", [{ role: "student" }], { verification_status: "suspended" }, [
+      { capability: "calendar_editor", level_code: null },
+    ]);
+    assert.throws(() => assertAccess(suspended, "calendar"), deniedWith("suspended"));
+  });
+});

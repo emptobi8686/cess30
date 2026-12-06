@@ -26,7 +26,9 @@ describe("routeAccessLevel", () => {
     ["/admin/quests", "staff"],
     ["/admin/verifications", "admin"],
     ["/admin/staff", "admin"],
-    ["/admin/academic/sessions", "admin"],
+    ["/admin/academic/sessions", "calendar"],
+    ["/admin/academic/calendar", "calendar"],
+    ["/admin/academic/calendar/abc", "calendar"],
     ["/admin/academic/review", "admin"],
     ["/admin/academic/placements", "staff"],
     ["/suspended", "suspended-page"],
@@ -91,10 +93,22 @@ describe("course representative routes (decision 0004)", () => {
     }
   });
 
-  test("keeps verification, staff and the calendar admin-only", () => {
-    for (const path of ["/admin/verifications", "/admin/staff", "/admin/academic/sessions"]) {
+  test("keeps verification, staff and the calendar from course reps", () => {
+    for (const path of ["/admin/verifications", "/admin/staff", "/admin/academic/sessions", "/admin/academic/calendar"]) {
       assert.deepEqual(routeDecision(rep, path), { action: "redirect", to: "/access-denied" }, path);
       assert.deepEqual(routeDecision(ctx("verified", ["admin"]), path), { action: "allow" }, path);
+    }
+  });
+
+  test("a calendar editor reaches the calendar and term dates but nothing else", () => {
+    const editor = resolveAccess("u3", [{ role: "student" }], { verification_status: "verified" }, [
+      { capability: "calendar_editor", level_code: null },
+    ]);
+    for (const path of ["/admin/academic/calendar", "/admin/academic/calendar/x", "/admin/academic/sessions"]) {
+      assert.deepEqual(routeDecision(editor, path), { action: "allow" }, path);
+    }
+    for (const path of ["/admin", "/admin/timetable", "/admin/staff", "/admin/verifications", "/admin/academic/review"]) {
+      assert.deepEqual(routeDecision(editor, path), { action: "redirect", to: "/access-denied" }, path);
     }
   });
 

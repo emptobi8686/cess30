@@ -6,7 +6,7 @@ import { getAccessContext } from "@/lib/auth/access-server";
 
 /**
  * Admin layout guard: a second layer behind the proxy check. Administrators and course
- * representatives (staff) enter; admin-only pages call requireAdmin() themselves, and
+ * representatives (staff) and calendar editors enter; admin-only pages call requireAdmin() themselves, and
  * every server action, RLS policy and RPC authorises independently.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -16,14 +16,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/login");
   }
 
-  if (!access.isStaff) {
+  if (!access.isStaff && !access.canEditCalendar) {
     redirect("/access-denied");
   }
 
   const audienceOptions = await getAudienceOptions();
 
   return (
-    <StaffAccessProvider value={{ isAdmin: access.isAdmin, staffLevels: access.staffLevels }}>
+    <StaffAccessProvider value={{ isAdmin: access.isAdmin, staffLevels: access.staffLevels, canEditCalendar: access.canEditCalendar }}>
       <AudienceOptionsProvider value={audienceOptions}>{children}</AudienceOptionsProvider>
     </StaffAccessProvider>
   );

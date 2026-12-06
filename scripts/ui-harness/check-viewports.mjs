@@ -16,9 +16,9 @@ const SHOT_WIDTHS = [375, 768, 1440];
 
 const ROUTES = {
   public: ["/", "/login", "/register", "/reset-password"],
-  student: ["/dashboard", "/timetable", "/timetable?view=week", "/timetable/courses", "/study-planner", "/announcements", "/notifications", "/tutorials", "/quests", "/leaderboard", "/settings", "/settings/profile", "/settings/notifications"],
+  student: ["/dashboard", "/timetable", "/timetable?view=week", "/timetable/courses", "/timetable/calendar", "/timetable/calendar?view=month", "/study-planner", "/announcements", "/notifications", "/tutorials", "/quests", "/leaderboard", "/settings", "/settings/profile", "/settings/notifications"],
   pending: ["/dashboard", "/quests"],
-  admin: ["/admin", "/admin/timetable", "/admin/announcements", "/admin/verifications", "/admin/quests", "/admin/courses", "/admin/academic", "/admin/academic/sessions", "/admin/academic/offerings", "/admin/academic/placements", "/admin/academic/enrollments", "/admin/academic/review", "/admin/staff"],
+  admin: ["/admin", "/admin/timetable", "/admin/announcements", "/admin/verifications", "/admin/quests", "/admin/courses", "/admin/academic", "/admin/academic/sessions", "/admin/academic/calendar", "/admin/academic/calendar/00000000-0000-4000-8000-000000001501", "/admin/academic/offerings", "/admin/academic/placements", "/admin/academic/enrollments", "/admin/academic/review", "/admin/staff"],
 };
 
 function sessionCookie(who) {

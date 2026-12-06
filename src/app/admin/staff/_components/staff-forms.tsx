@@ -21,6 +21,7 @@ export function GrantForm({ userId, name }: { userId: string; name: string }) {
         <select id={`${prefix}-cap`} name="capability" value={capability} onChange={(e) => setCapability(e.target.value)}
           className="h-9 w-full rounded-lg border border-input bg-background px-2 text-sm">
           <option value="level_coordinator">Course representative</option>
+          <option value="calendar_editor">Calendar editor</option>
           <option value="department_admin">Department administrator</option>
         </select>
       </div>
@@ -31,6 +32,8 @@ export function GrantForm({ userId, name }: { userId: string; name: string }) {
             {LEVEL_CODES.map((level) => <option key={level} value={level}>Level {level}</option>)}
           </select>
         </div>
+      ) : capability === "calendar_editor" ? (
+        <p className="text-xs text-muted-foreground">Edits term dates and calendar events until the end of the session.</p>
       ) : <p className="text-xs text-muted-foreground">Needs approval by a second administrator.</p>}
       <div className="space-y-1">
         <Label htmlFor={`${prefix}-reason`}>Reason</Label>

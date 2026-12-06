@@ -10,6 +10,6 @@ test("tutorials are off unless explicitly switched on", () => {
 });
 
 test("the admin menu hides Tutorials while it is off", () => {
-  assert.ok(!visibleAdminNav(true, { tutorials: false }).some((i) => i.label === "Tutorials"));
-  assert.ok(visibleAdminNav(true, { tutorials: true }).some((i) => i.label === "Tutorials"));
+  assert.ok(!visibleAdminNav({ isAdmin: true, isStaff: true, canEditCalendar: true }, { tutorials: false }).some((i) => i.label === "Tutorials"));
+  assert.ok(visibleAdminNav({ isAdmin: true, isStaff: true, canEditCalendar: true }, { tutorials: true }).some((i) => i.label === "Tutorials"));
 });

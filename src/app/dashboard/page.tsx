@@ -41,9 +41,11 @@ import { getActiveQuests, getMyQuestSubmissions, getUserXpSummary } from "@/feat
 import { byDeadline, dueLabel, latestAttemptByQuest } from "@/features/quests/attempts";
 import { LAST_VISIT_COOKIE, needsAttention, visitWindow } from "@/features/home/core";
 import { getChangesSince } from "@/features/home/queries";
-import { getLagosDateString } from "@/lib/dates";
+import { addDays, getLagosDateString, lagosDateTimeLocalToUtcIso } from "@/lib/dates";
+import { comingUp } from "@/features/calendar/core";
+import { getVisibleEvents } from "@/features/calendar/queries";
 import { cookies } from "next/headers";
-import { NeedsAttention, WhatChanged } from "./_components/home-sections";
+import { ComingUp, NeedsAttention, WhatChanged } from "./_components/home-sections";
 import { RememberVisit } from "./_components/remember-visit";
 
 export const dynamic = "force-dynamic";
@@ -88,13 +90,19 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const verified = verificationStatus === "verified";
   // "What changed" counts from the previous visit; RememberVisit records this one.
   const { since } = visitWindow((await cookies()).get(LAST_VISIT_COOKIE)?.value);
-  const [academic, openQuests, mySubmissions, myXp, changes] = await Promise.all([
+  const today = getLagosDateString();
+  const [academic, openQuests, mySubmissions, myXp, changes, calendarEvents] = await Promise.all([
     getAcademicContext(),
     verified ? getActiveQuests().catch(() => []) : Promise.resolve([]),
     verified ? getMyQuestSubmissions().catch(() => []) : Promise.resolve([]),
     verified ? getUserXpSummary(user.id).catch(() => null) : Promise.resolve(null),
-    verified && since ? getChangesSince(since, getLagosDateString()).catch(() => []) : Promise.resolve([]),
+    verified && since ? getChangesSince(since, today).catch(() => []) : Promise.resolve([]),
+    getVisibleEvents({
+      from: lagosDateTimeLocalToUtcIso(`${today}T00:00`),
+      to: lagosDateTimeLocalToUtcIso(`${addDays(today, 13)}T23:59`),
+    }),
   ]);
+  const upcomingEvents = comingUp(calendarEvents, today);
   const latestByQuest = latestAttemptByQuest(mySubmissions ?? []);
   const attention = needsAttention({
     quests: openQuests,
@@ -141,6 +149,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             {since ? <WhatChanged items={changes} since={since} /> : null}
           </div>
         ) : null}
+
+        <ComingUp events={upcomingEvents} />
 
         {/* ───────────────────────────────────────────────────────────── */}
         {/* Two-Column Grid: Official Lectures vs Personal Study Plan */}

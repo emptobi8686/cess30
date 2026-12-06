@@ -8,7 +8,8 @@ import { currentLabels, getAcademicSessions } from "@/features/academic/queries"
 export const dynamic = "force-dynamic";
 
 const SECTIONS = [
-  { href: "/admin/academic/sessions", title: "Sessions & semesters", text: "Create academic sessions and choose the current semester." },
+  { href: "/admin/academic/sessions", title: "Sessions & semesters", text: "Create academic sessions, choose the current semester and change term dates." },
+  { href: "/admin/academic/calendar", title: "Academic calendar", text: "Registration, exams, holidays and deadlines students see on their calendar." },
   { href: "/admin/academic/offerings", title: "Course offerings", text: "Offer catalogue courses to a level for a semester." },
   { href: "/admin/academic/placements", title: "Placements", text: "Confirm which level each student is in this session." },
   { href: "/admin/academic/enrollments", title: "Enrolments", text: "Enrol a level into its courses and add carry-over students." },
@@ -17,9 +18,12 @@ const SECTIONS = [
 
 export default async function AcademicOverviewPage() {
   const access = await getAccessContext();
-  const sections = SECTIONS.filter(
-    (section) => access?.isAdmin || !["/admin/academic/sessions", "/admin/academic/review"].includes(section.href)
-  );
+  const sections = SECTIONS.filter((section) => {
+    if (access?.isAdmin) return true;
+    if (section.href === "/admin/academic/review") return false;
+    if (section.href === "/admin/academic/sessions" || section.href === "/admin/academic/calendar") return !!access?.canEditCalendar;
+    return true;
+  });
   const sessions = await getAcademicSessions();
   const current = currentLabels(sessions);
 

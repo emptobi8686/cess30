@@ -16,7 +16,7 @@ export type AccessLevel = "none" | "read" | "full";
 export type AppRole = "student" | "admin";
 
 /** Staff capabilities approved by decision 0004 (P7). */
-export type Capability = "department_admin" | "level_coordinator";
+export type Capability = "department_admin" | "level_coordinator" | "calendar_editor";
 
 export type CapabilityRow = { capability: string; level_code: string | null };
 
@@ -30,6 +30,8 @@ export type AccessContext = {
   staffLevels: string[];
   /** Admin, or holds any active staff capability. Navigation only: the database authorises every write. */
   isStaff: boolean;
+  /** Admin, or holds the calendar_editor capability (edits sessions, semesters and calendar events). */
+  canEditCalendar: boolean;
 };
 
 const KNOWN_ROLES: readonly AppRole[] = ["student", "admin"];
@@ -76,6 +78,7 @@ export function resolveAccess(
     verificationStatus,
     staffLevels,
     isStaff: isAdmin || staffLevels.length > 0,
+    canEditCalendar: isAdmin || capabilityRows.some((row) => row.capability === "calendar_editor"),
   };
 }
 

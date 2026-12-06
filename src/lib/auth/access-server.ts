@@ -12,11 +12,19 @@ import { logServerError } from "@/lib/errors";
  * Roles are read as a list (never .maybeSingle()) so multi-role users resolve
  * correctly (audit finding BP-006).
  */
-/** For admin-only pages inside the staff area (verification, staff, academic calendar). */
+/** For admin-only pages inside the staff area (verification, staff, curriculum review). */
 export async function requireAdminPage(): Promise<AccessContext> {
   const access = await getAccessContext();
   if (!access) redirect("/login");
   if (!access.isAdmin) redirect("/access-denied");
+  return access;
+}
+
+/** For the academic calendar and term dates: administrators and calendar editors. */
+export async function requireCalendarEditorPage(): Promise<AccessContext> {
+  const access = await getAccessContext();
+  if (!access) redirect("/login");
+  if (!access.canEditCalendar) redirect("/access-denied");
   return access;
 }
 

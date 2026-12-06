@@ -300,6 +300,31 @@ const tables = {
   admin_migration_review: [],
   profile_verification_history: [],
   tutorials: [],
+  academic_events: [
+    { kind: "registration", title: "Course registration", offset: 2, len: 4, status: "published", version: 1 },
+    { kind: "exam", title: "First semester examinations", offset: 9, len: 12, status: "published", version: 2, location: "Faculty of Engineering halls" },
+    { kind: "holiday", title: "Public holiday", offset: 5, len: 0, status: "cancelled", version: 2 },
+    { kind: "deadline", title: "Project proposal deadline with a deliberately long title to test wrapping", offset: 20, len: 0, status: "published", version: 1 },
+    { kind: "department_event", title: "Departmental seminar", offset: 30, len: 0, status: "draft", version: 1, timed: true },
+  ].map((e, i) => {
+    const start = new Date(`${day(e.offset)}T00:00:00+01:00`);
+    const starts_at = e.timed ? new Date(start.getTime() + 10 * 3600e3).toISOString() : start.toISOString();
+    const ends_at = e.timed
+      ? new Date(start.getTime() + 12 * 3600e3).toISOString()
+      : e.len ? new Date(`${day(e.offset + e.len)}T00:00:00+01:00`).toISOString() : null;
+    return {
+      id: uuid(1500 + i), session_id: uuid(10), semester_id: uuid(11), kind: e.kind, title: e.title,
+      description: i === 0 ? "Register your courses on the university portal before the deadline." : null,
+      location: e.location ?? null, starts_at, ends_at, all_day: !e.timed, status: e.status, version: e.version,
+      changed_at: e.version > 1 ? ago(30) : null, published_at: ago(100), updated_at: ago(30),
+      academic_event_audiences: [{ audience_kind: i === 1 ? "level" : "department", level_code: i === 1 ? "200" : null }],
+    };
+  }),
+  academic_calendar_history: [
+    { id: 1, entity: "event", entity_id: uuid(1501), action: "updated", status: "published", old_values: { starts_at: ago(200) }, new_values: { starts_at: ago(100), version: 2 }, reason: "Senate approved a new exam timetable", changed_at: ago(30) },
+    { id: 2, entity: "semester", entity_id: uuid(11), action: "updated", status: null, old_values: { ends_on: day(50) }, new_values: { ends_on: day(60) }, reason: "Two-week extension after the strike", changed_at: ago(48) },
+    { id: 3, entity: "event", entity_id: uuid(1501), action: "created", status: "draft", old_values: null, new_values: {}, reason: null, changed_at: ago(300) },
+  ],
   tutorial_playlists: [],
   tutorial_progress: [],
   tutorial_saves: [],

@@ -17,6 +17,7 @@ import {
   Users,
   UsersRound,
   PlayCircle,
+  CalendarRange,
 } from "lucide-react";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ import { useStaffAccess } from "@/components/shared/staff-access";
 const NAV_ICONS = {
   Overview: LayoutGrid,
   Timetable: CalendarDays,
+  Calendar: CalendarRange,
   Announcements: Megaphone,
   Verifications: ShieldCheck,
   Quests: Trophy,
@@ -49,8 +51,8 @@ const NAV_ICONS = {
 } as const;
 
 function useAdminNavItems() {
-  const { isAdmin } = useStaffAccess();
-  return visibleAdminNav(isAdmin).map((item) => ({ ...item, icon: NAV_ICONS[item.label] }));
+  const { isAdmin, staffLevels, canEditCalendar } = useStaffAccess();
+  return visibleAdminNav({ isAdmin, isStaff: isAdmin || staffLevels.length > 0, canEditCalendar }).map((item) => ({ ...item, icon: NAV_ICONS[item.label] }));
 }
 
 function AdminSidebarNav({ currentLabel }: { currentLabel: string }) {
