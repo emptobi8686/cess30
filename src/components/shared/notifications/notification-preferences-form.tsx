@@ -9,6 +9,23 @@ import { Label } from "@/components/ui/label";
 import { updateNotificationPreferences } from "@/features/notifications/actions";
 import type { NotificationPreferences } from "@/types";
 
+type CategoryKey =
+  | "lecture_reminders_enabled"
+  | "study_reminders_enabled"
+  | "announcement_notifications_enabled"
+  | "quest_notifications_enabled"
+  | "tutorial_notifications_enabled"
+  | "calendar_notifications_enabled";
+
+const CATEGORIES: ReadonlyArray<{ key: CategoryKey; label: string }> = [
+  { key: "lecture_reminders_enabled", label: "Upcoming lecture reminders" },
+  { key: "study_reminders_enabled", label: "Personal study session reminders" },
+  { key: "announcement_notifications_enabled", label: "Announcement notifications" },
+  { key: "quest_notifications_enabled", label: "New quests and quest deadlines" },
+  { key: "tutorial_notifications_enabled", label: "New tutorials" },
+  { key: "calendar_notifications_enabled", label: "New academic calendar events" },
+];
+
 function isLectureReminderMinutes(value: number): value is 15 | 30 | 60 {
   return value === 15 || value === 30 || value === 60;
 }
@@ -21,14 +38,8 @@ export function NotificationPreferencesForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [lectureReminders, setLectureReminders] = useState(
-    preferences.lecture_reminders_enabled
-  );
-  const [studyReminders, setStudyReminders] = useState(
-    preferences.study_reminders_enabled
-  );
-  const [announcementNotifications, setAnnouncementNotifications] = useState(
-    preferences.announcement_notifications_enabled
+  const [categories, setCategories] = useState<Record<CategoryKey, boolean>>(() =>
+    Object.fromEntries(CATEGORIES.map(({ key }) => [key, preferences[key]])) as Record<CategoryKey, boolean>
   );
   const [quietHours, setQuietHours] = useState(preferences.quiet_hours_enabled);
 
@@ -44,9 +55,7 @@ export function NotificationPreferencesForm({
     startTransition(async () => {
       const result = await updateNotificationPreferences({
         push_enabled: preferences.push_enabled,
-        lecture_reminders_enabled: lectureReminders,
-        study_reminders_enabled: studyReminders,
-        announcement_notifications_enabled: announcementNotifications,
+        ...categories,
         lecture_reminder_minutes: lectureReminderMinutes,
         quiet_hours_enabled: quietHours,
         quiet_hours_start: String(formData.get("quiet_hours_start") ?? ""),
@@ -70,33 +79,21 @@ export function NotificationPreferencesForm({
         <form action={handleSubmit} className="space-y-5">
           <fieldset className="space-y-3">
             <legend className="text-sm font-medium">Notification categories</legend>
-            <label className="flex items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={lectureReminders}
-                onChange={(event) => setLectureReminders(event.target.checked)}
-                className="size-4 accent-primary"
-              />
-              Upcoming lecture reminders
-            </label>
-            <label className="flex items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={studyReminders}
-                onChange={(event) => setStudyReminders(event.target.checked)}
-                className="size-4 accent-primary"
-              />
-              Personal study session reminders
-            </label>
-            <label className="flex items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={announcementNotifications}
-                onChange={(event) => setAnnouncementNotifications(event.target.checked)}
-                className="size-4 accent-primary"
-              />
-              Announcement notifications
-            </label>
+            {CATEGORIES.map(({ key, label }) => (
+              <label key={key} className="flex items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={categories[key]}
+                  onChange={(event) => setCategories((current) => ({ ...current, [key]: event.target.checked }))}
+                  className="size-4 accent-primary"
+                />
+                {label}
+              </label>
+            ))}
+            <p className="text-xs text-muted-foreground" data-testid="essential-notifications">
+              Always on: lecture cancellations and time or room changes, changes to calendar events,
+              and decisions on your quest submissions.
+            </p>
           </fieldset>
 
           <div className="space-y-2">

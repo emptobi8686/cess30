@@ -2,7 +2,7 @@
 
 Updated: 2026-12-06 (UTC)
 
-This handoff lets the next agent finish the BLUEPRINT transformation plan. W0–W4 are shipped to production. W5 is open as a PR and waiting on CI. W6, W7 and W8 have not been started.
+This handoff lets the next agent finish the BLUEPRINT transformation plan. W0–W5 are shipped to production. W6, W7 and W8 have not been started.
 
 The user's standing instruction is **"complete the remaining phases and deploy after"**. For each workstream that means:
 
@@ -22,7 +22,7 @@ The user's standing instruction is **"complete the remaining phases and deploy a
 | --- | --- | --- | --- |
 | W0–W3 | Shipped | up to `046_academic_calendar` | merged |
 | W4 Tutors and Learn page | Shipped. Live deploy Ready; no runtime errors after release | `047_tutor_capability` applied | [#10](https://github.com/emptobi8686/cess30/pull/10), merged as `2f6aeaa` |
-| **W5** Tutorial reviewers, problem reports, Workspace menu | **PR open.** Typecheck/lint/unit/build ✅, pgTAP ✅, Vercel ✅, Playwright still running when this was written | `048` **not applied** | [#11](https://github.com/emptobi8686/cess30/pull/11), head `a238032` |
+| W5 Tutorial reviewers, problem reports, Workspace menu | Shipped. All CI green; live deploy Ready; no runtime errors after release | `048_reviewers_and_reports` applied | [#11](https://github.com/emptobi8686/cess30/pull/11), merged as `f6ac111` |
 | W6 Notifications matrix and scheduler health | Not started | — | — |
 | W7 Privacy and operations | Not started (problem reports already shipped in W5) | — | — |
 | W8 Library phase L2 (drop tables) | Not started. **Destructive** | — | — |
@@ -36,38 +36,26 @@ The user's standing instruction is **"complete the remaining phases and deploy a
 
 ---
 
-## 2. Next steps for W5 (PR #11)
+## 2. W5 (done)
 
-1. **Check CI** on the PR head:
-   ```bash
-   gh api repos/emptobi8686/cess30/commits/$(git rev-parse HEAD)/check-runs --jq '.check_runs[] | "\(.name): \(.status) \(.conclusion)"'
-   ```
-   If Playwright fails, read the job log and fix the root cause. Never skip tests, and re-run a failed job at most once.
-2. **Apply migration 048 to production:**
-   - Use `mcp__Supabase__apply_migration`, name `048_reviewers_and_reports`, with the body of `supabase/migrations/048_reviewers_and_reports.sql`.
-   - Before applying, grep the file for `drop table`, `truncate` and `delete from`; only function-body deletes are acceptable.
-   - After applying, confirm `problem_reports`, `report_problem`, `resolve_problem_report`, `can_review_tutorial` and `tutorial_review_queue_ids` exist.
-3. **Merge** with a squash merge:
-   ```bash
-   gh api -X PUT repos/emptobi8686/cess30/pulls/11/merge -f merge_method=squash -f sha=<head>
-   ```
-4. **Sync the branch.** Never force-push.
-   ```bash
-   git fetch origin master && git merge --no-edit FETCH_HEAD && git push -u origin claude/upbeat-lovelace-rot6of
-   ```
-5. **Verify production:**
-   - `mcp__Vercel__list_deployments` (target production) shows the new commit as READY.
-   - `mcp__Vercel__get_runtime_errors` with `since: "15m"` shows nothing new.
-   - Fetch `/settings/report` and `/admin/reports` with `mcp__Vercel__web_fetch_vercel_url`. Signed out, a redirect to `/login` is expected.
-
-**What W5 contains, for reference:**
+Shipped in [PR #11](https://github.com/emptobi8686/cess30/pull/11):
 - The `tutorial_reviewer` capability, scoped to one level.
-- `problem_reports`, which uses RLS and has no direct insert or update. Reports are written by `report_problem`: limited to 5 a day, not available to suspended users. They are closed by `resolve_problem_report`: a dismissal needs a note of at least 8 characters, and nobody can close their own report.
+- `problem_reports`, written only through `report_problem` and `resolve_problem_report`.
 - Pages: `/settings/report` and `/admin/reports`.
-- A "Report a problem" link in the profile menu, and "Report an error" on timetable lecture cards.
-- `workspaceHref` sends each role to a place it can open.
+- The merged Workspace menu.
 
----
+Closing a report confirms through the app-wide toast (`useAnnouncedActionState`), because the closed report leaves the Open list. Reuse that pattern for any form that disappears after it succeeds.
+
+**Per-phase release steps** (as done for W4 and W5):
+1. CI green.
+2. Grep the migration for `drop table`, `truncate` and `delete from`.
+3. Apply it with `mcp__Supabase__apply_migration`, then spot-check the new objects with `execute_sql`.
+4. Squash-merge via `gh api -X PUT .../pulls/<n>/merge`.
+5. Sync the branch:
+   ```bash
+   git fetch origin master && git merge --no-edit FETCH_HEAD && git push
+   ```
+6. Check that `list_deployments` (production) is READY and `get_runtime_errors` (15m) is empty.
 
 ## 3. W6: notifications matrix and scheduler health (P1)
 

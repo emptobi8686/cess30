@@ -2,6 +2,7 @@
 
 import { actionError } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { expandWeeklySeries } from "@/features/timetable/series";
@@ -461,6 +462,23 @@ export async function cancelLectureSeriesAction(seriesId: string): Promise<Actio
     if (error) return actionError("timetable", error, "lecture");
     revalidateTimetable();
     return { ok: true, data: { cancelled: data?.length ?? 0 } };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Unexpected error." };
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Audience size (W6): how many students a change or cancellation will notify
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function countLectureAudience(id: string): Promise<ActionResult<{ students: number }>> {
+  try {
+    await requireStaff();
+    if (!z.string().uuid().safeParse(id).success) return { ok: false, error: "Invalid session." };
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase.rpc("lecture_affected_count", { p_lecture_id: id });
+    if (error) return { ok: false, error: "Could not count the students in this lecture." };
+    return { ok: true, data: { students: typeof data === "number" ? data : 0 } };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Unexpected error." };
   }

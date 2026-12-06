@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { CancelSeriesButton, LectureSeriesForm } from "@/components/shared/lecture-series-form";
 import { useRouter } from "next/navigation";
 import { Edit2, Plus, RotateCcw, Trash2, XCircle } from "lucide-react";
@@ -20,6 +20,7 @@ import { LectureSessionForm } from "@/components/shared/lecture-session-form";
 import { formatDisplayDate, formatTime } from "@/lib/dates";
 import {
   cancelLectureSession,
+  countLectureAudience,
   deleteLectureSession,
   restoreLectureSession,
 } from "@/features/timetable/actions";
@@ -38,9 +39,33 @@ function formatDate(d: string): string {
 // Row actions
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * "N students affected" (W6): a change to the date, time or room, or a cancellation, notifies
+ * every student in the lecture's audience, so staff see the count before they save.
+ */
+export function AffectedStudents({ sessionId, action }: { sessionId: string; action: string }) {
+  const [students, setStudents] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    void countLectureAudience(sessionId).then((result) => {
+      if (live && result.ok) setStudents(result.data.students);
+    });
+    return () => {
+      live = false;
+    };
+  }, [sessionId]);
+  if (students === null) return null;
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="affected-students">
+      {action} notifies {students} {students === 1 ? "student" : "students"}.
+    </p>
+  );
+}
+
 function CancelRestoreButton({ session }: { session: LectureSessionWithCourse }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const router = useRouter();
 
   function handleAction() {
@@ -51,28 +76,50 @@ function CancelRestoreButton({ session }: { session: LectureSessionWithCourse })
         : await cancelLectureSession(session.id);
 
       if (!result.ok) setError(result.error);
-      else router.refresh();
+      else {
+        setOpen(false);
+        router.refresh();
+      }
     });
   }
 
+  const label = session.is_cancelled ? "Restore session" : "Cancel session";
   return (
-    <div>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        disabled={isPending}
-        onClick={handleAction}
-        aria-label={session.is_cancelled ? "Restore session" : "Cancel session"}
-        title={session.is_cancelled ? "Restore session" : "Cancel session"}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        render={<Button
+          variant="ghost"
+          size="icon-sm"
+          disabled={isPending}
+          aria-label={label}
+          title={label}
+          onClick={() => setOpen(true)} />}
       >
         {session.is_cancelled ? (
           <RotateCcw className="h-4 w-4 text-muted-foreground" />
         ) : (
           <XCircle className="h-4 w-4 text-muted-foreground" />
         )}
-      </Button>
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-    </div>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{label}</DialogTitle>
+          <DialogDescription>
+            {session.courses.course_code} on {formatDate(session.lecture_date)}.
+          </DialogDescription>
+        </DialogHeader>
+        {open ? <AffectedStudents sessionId={session.id} action={session.is_cancelled ? "Restoring it" : "Cancelling it"} /> : null}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={isPending}>
+            Keep as is
+          </Button>
+          <Button variant={session.is_cancelled ? "default" : "destructive"} onClick={handleAction} disabled={isPending}>
+            {label}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -156,6 +203,7 @@ function EditButton({
             Update the details for {session.courses.course_code} on {formatDate(session.lecture_date)}.
           </DialogDescription>
         </DialogHeader>
+        {open ? <AffectedStudents sessionId={session.id} action="Changing the date, time or room" /> : null}
         <LectureSessionForm
           courses={courses}
           session={session}

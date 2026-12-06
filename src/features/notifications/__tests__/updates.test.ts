@@ -43,6 +43,18 @@ describe("updates feed", () => {
     assert.deepEqual(keys("reminders"), ["n-1", "n-4"]);
   });
 
+  test("quest deadlines count as reminders; quest decisions and lecture changes do not", () => {
+    const rows = [
+      n("q1", "quest_deadline", false, "2026-12-05T09:00:00Z"),
+      n("q2", "quest_decision", false, "2026-12-05T10:00:00Z"),
+      n("l1", "lecture_change", false, "2026-12-05T11:00:00Z"),
+    ];
+    const r = mergeUpdates({ notifications: rows, announcements: [], filter: "reminders", safeHref });
+    assert.deepEqual(r.unread.map((i) => i.key), ["n-q1"]);
+    const all = mergeUpdates({ notifications: rows, announcements: [], filter: "all", safeHref });
+    assert.deepEqual(all.unread.map((i) => i.category), ["Timetable change", "Quest review", "Quest due"]);
+  });
+
   test("unknown filters fall back to all", () => {
     assert.equal(parseUpdateFilter("read"), "all");
     assert.equal(parseUpdateFilter(["unread"]), "unread");

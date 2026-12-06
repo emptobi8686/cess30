@@ -25,7 +25,8 @@ export async function getNotificationPreferences(): Promise<NotificationPreferen
     const now = new Date().toISOString();
     return { user_id: user.id, ...DEFAULT_NOTIFICATION_PREFERENCES, created_at: now, updated_at: now };
   }
-  return data as NotificationPreferences;
+  // Defaults first, so a column the database does not have yet still reads as its default.
+  return { ...DEFAULT_NOTIFICATION_PREFERENCES, ...data } as NotificationPreferences;
 }
 
 export async function getNotificationDevices(): Promise<PushDevice[]> {

@@ -276,3 +276,21 @@ export async function createDueReminderNotifications() {
   const inserted = await insertNotifications(rows);
   return { candidates: rows.length, inserted };
 }
+
+export type EventNotificationCounts = Record<string, number>;
+
+/**
+ * The W6 notification matrix: lecture changes, calendar events, quests, quest decisions and
+ * tutorials. The database decides recipients and dedupes (049_notification_matrix.sql), so
+ * calling this every minute sends each notice once.
+ */
+export async function enqueueEventNotifications(): Promise<EventNotificationCounts> {
+  const admin = createAdminSupabaseClient();
+  const { data, error } = await admin.rpc("enqueue_event_notifications");
+  if (error) throw new Error(`enqueue_event_notifications failed (${error.code ?? "unknown"}).`);
+  const counts: EventNotificationCounts = {};
+  for (const [key, value] of Object.entries((data ?? {}) as Record<string, unknown>)) {
+    if (typeof value === "number") counts[key] = value;
+  }
+  return counts;
+}

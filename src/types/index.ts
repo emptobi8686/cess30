@@ -122,13 +122,23 @@ export type NotificationType =
   | "lecture_reminder"
   | "study_reminder"
   | "announcement"
-  | "system";
+  | "system"
+  | "lecture_change"
+  | "calendar"
+  | "quest"
+  | "quest_deadline"
+  | "quest_decision"
+  | "tutorial";
 
 export type NotificationSourceType =
   | "lecture"
   | "study_session"
   | "announcement"
-  | "system";
+  | "system"
+  | "academic_event"
+  | "quest"
+  | "quest_submission"
+  | "tutorial";
 
 export type AppNotification = {
   id: string;
@@ -152,6 +162,9 @@ export type NotificationPreferences = {
   lecture_reminders_enabled: boolean;
   study_reminders_enabled: boolean;
   announcement_notifications_enabled: boolean;
+  quest_notifications_enabled: boolean;
+  tutorial_notifications_enabled: boolean;
+  calendar_notifications_enabled: boolean;
   lecture_reminder_minutes: 15 | 30 | 60;
   quiet_hours_enabled: boolean;
   quiet_hours_start: string;

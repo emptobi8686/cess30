@@ -293,7 +293,8 @@ const tables = {
   notifications,
   notification_preferences: [{
     user_id: IDS.student, push_enabled: true, lecture_reminders_enabled: true, study_reminders_enabled: true,
-    announcement_notifications_enabled: true, lecture_reminder_minutes: 30, quiet_hours_enabled: false,
+    announcement_notifications_enabled: true, quest_notifications_enabled: true, tutorial_notifications_enabled: true,
+    calendar_notifications_enabled: true, lecture_reminder_minutes: 30, quiet_hours_enabled: false,
     quiet_hours_start: "22:00:00", quiet_hours_end: "06:00:00", created_at: ago(100), updated_at: ago(100),
   }],
   push_subscriptions: [{ id: uuid(1400), device_label: "Chrome on Android", created_at: ago(90), last_used_at: ago(3) }],
