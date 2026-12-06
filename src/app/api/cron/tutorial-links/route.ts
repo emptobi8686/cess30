@@ -3,6 +3,7 @@ import { isAuthorizedCron } from "@/lib/cron/auth";
 import { FEATURES } from "@/config/features";
 import { fetchYouTubeMetadata } from "@/features/tutorials/metadata-core";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { recordSchedulerRun } from "@/lib/scheduler/record";
 
 export const runtime = "nodejs";
 
@@ -15,6 +16,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
   if (!FEATURES.tutorials) return NextResponse.json({ error: "Tutorials are not enabled." }, { status: 404 });
+  const startedAt = new Date();
   try {
     const admin = createAdminSupabaseClient();
     const { data: rows, error } = await admin
@@ -39,9 +41,12 @@ export async function POST(request: NextRequest) {
       }).eq("id", row.id);
       checked += 1;
     }
+    await recordSchedulerRun("tutorial_links", startedAt, { ok: true, details: { checked, problems } });
     return NextResponse.json({ checked, problems });
   } catch (error) {
-    console.error("Tutorial link check failed.", { errorName: error instanceof Error ? error.name : "unknown" });
+    const errorName = error instanceof Error ? error.name : "unknown";
+    console.error("Tutorial link check failed.", { errorName });
+    await recordSchedulerRun("tutorial_links", startedAt, { ok: false, error: errorName });
     return NextResponse.json({ error: "The link check could not complete." }, { status: 500 });
   }
 }

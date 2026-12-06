@@ -11,6 +11,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { formatTimestamp } from "@/lib/dates";
 import { getAccessContext } from "@/lib/auth/access-server";
 import { RepOverview } from "./_components/rep-overview";
+import { SchedulerStatus } from "./_components/scheduler-status";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,8 @@ export default async function AdminOverviewPage() {
             </CardContent>
           </Card>
         ) : null}
+
+        <SchedulerStatus />
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
