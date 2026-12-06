@@ -51,8 +51,8 @@ const NAV_ICONS = {
 } as const;
 
 function useAdminNavItems() {
-  const { isAdmin, staffLevels, canEditCalendar } = useStaffAccess();
-  return visibleAdminNav({ isAdmin, isStaff: isAdmin || staffLevels.length > 0, canEditCalendar }).map((item) => ({ ...item, icon: NAV_ICONS[item.label] }));
+  const { isAdmin, staffLevels, canEditCalendar, tutorLevels } = useStaffAccess();
+  return visibleAdminNav({ isAdmin, isStaff: isAdmin || staffLevels.length > 0, canEditCalendar, isTutor: tutorLevels.length > 0 }).map((item) => ({ ...item, icon: NAV_ICONS[item.label] }));
 }
 
 function AdminSidebarNav({ currentLabel }: { currentLabel: string }) {

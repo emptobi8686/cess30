@@ -9,12 +9,13 @@ import { studentAccessLevel, type AccessContext } from "@/lib/auth/access";
  *   admin              → /admin/*, plus student routes per their own verification status
  *   course rep (staff) → /admin/* except verification, staff and the academic calendar
  *   calendar editor    → /admin/academic/calendar and /admin/academic/sessions (admins too)
+ *   tutor              → /admin/tutorials (staff too)
  *
  * This is coarse navigation control. Server actions, route handlers and RLS
  * enforce access independently.
  */
 
-export type RouteLevel = "public" | "read" | "full" | "staff" | "admin" | "calendar" | "suspended-page";
+export type RouteLevel = "public" | "read" | "full" | "staff" | "admin" | "calendar" | "tutor" | "suspended-page";
 
 export type RouteDecision =
   | { action: "allow" }
@@ -37,6 +38,9 @@ const ADMIN_ONLY_ROUTES = ["/admin/verifications", "/admin/staff", "/admin/acade
 /** Term dates and the academic calendar: administrators and calendar editors. */
 const CALENDAR_ROUTES = ["/admin/academic/calendar", "/admin/academic/sessions"] as const;
 
+/** The tutorial workspace: staff and tutors. */
+const TUTOR_ROUTES = ["/admin/tutorials"] as const;
+
 function matches(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);
 }
@@ -44,6 +48,7 @@ function matches(pathname: string, base: string): boolean {
 export function routeAccessLevel(pathname: string): RouteLevel {
   if (ADMIN_ONLY_ROUTES.some((base) => matches(pathname, base))) return "admin";
   if (CALENDAR_ROUTES.some((base) => matches(pathname, base))) return "calendar";
+  if (TUTOR_ROUTES.some((base) => matches(pathname, base))) return "tutor";
   if (matches(pathname, "/admin")) return "staff";
   if (matches(pathname, "/suspended")) return "suspended-page";
   if (FULL_ROUTES.some((base) => matches(pathname, base))) return "full";
@@ -62,6 +67,8 @@ export function routeDecision(ctx: AccessContext, pathname: string): RouteDecisi
       return ctx.isAdmin ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
     case "calendar":
       return ctx.canEditCalendar ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
+    case "tutor":
+      return ctx.canAuthorTutorials ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
     case "staff":
       return ctx.isStaff ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
     case "suspended-page":

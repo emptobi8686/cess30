@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LEVEL_CODES } from "@/features/academic/validation";
-import { approveCapabilityAction, grantCapabilityAction, revokeCapabilityAction } from "@/features/staff/actions";
+import { approveCapabilityAction, grantCapabilityAction, revokeCapabilityAction, setTutorPublishingAction } from "@/features/staff/actions";
 import { IDLE_ACTION_STATE } from "@/lib/action-state";
 
 export function GrantForm({ userId, name }: { userId: string; name: string }) {
@@ -21,11 +21,12 @@ export function GrantForm({ userId, name }: { userId: string; name: string }) {
         <select id={`${prefix}-cap`} name="capability" value={capability} onChange={(e) => setCapability(e.target.value)}
           className="h-9 w-full rounded-lg border border-input bg-background px-2 text-sm">
           <option value="level_coordinator">Course representative</option>
+          <option value="tutor">Tutor</option>
           <option value="calendar_editor">Calendar editor</option>
           <option value="department_admin">Department administrator</option>
         </select>
       </div>
-      {capability === "level_coordinator" ? (
+      {capability === "level_coordinator" || capability === "tutor" ? (
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-level`}>Level</Label>
           <select id={`${prefix}-level`} name="levelCode" defaultValue="200" className="h-9 w-full rounded-lg border border-input bg-background px-2 text-sm">
@@ -64,5 +65,26 @@ export function RevokeForm({ assignmentId, name }: { assignmentId: string; name:
       <Button type="submit" size="sm" variant="ghost" disabled={pending} aria-label={`Remove ${name}`}>Remove</Button>
       <FormStatus state={state} />
     </form>
+  );
+}
+
+export function TutorPublishingForm({ assignmentId, name, mayPublish }: { assignmentId: string; name: string; mayPublish: boolean }) {
+  const [state, action, pending] = useActionState(setTutorPublishingAction, IDLE_ACTION_STATE);
+  const reasonId = `publishing-${assignmentId}`;
+  return (
+    <details className="w-full rounded-lg border border-border/60 px-3 py-2 text-xs sm:w-auto">
+      <summary className="cursor-pointer text-primary">{mayPublish ? "Require review again" : "Trust to publish without review"}</summary>
+      <form action={action} className="mt-2 flex flex-wrap items-end gap-2">
+        <input type="hidden" name="assignmentId" value={assignmentId} />
+        <input type="hidden" name="mayPublish" value={mayPublish ? "false" : "true"} />
+        <div className="space-y-1">
+          <Label htmlFor={reasonId}>Reason</Label>
+          <Input id={reasonId} name="reason" minLength={8} maxLength={300} required className="h-8 max-w-56"
+            placeholder={mayPublish ? "e.g. Accuracy concerns raised" : "e.g. Ten accurate tutorials this term"} />
+        </div>
+        <Button type="submit" size="sm" variant="outline" disabled={pending} aria-label={`${mayPublish ? "Require review for" : "Trust"} ${name}`}>Save</Button>
+        <FormStatus state={state} />
+      </form>
+    </details>
   );
 }

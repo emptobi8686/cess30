@@ -6,7 +6,7 @@ import { parseAudienceField } from "@/features/audiences/schema";
 import { tutorialSchema } from "@/features/tutorials/schema";
 import { parseVideoUrl, watchUrlFor } from "@/features/tutorials/video-url";
 import { errorState, successState, type ActionState } from "@/lib/action-state";
-import { accessErrorMessage, requireStaff } from "@/lib/auth/guards";
+import { accessErrorMessage, requireStaff, requireTutorialAuthor } from "@/lib/auth/guards";
 import { logServerError } from "@/lib/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -20,6 +20,11 @@ const SAFE = [
   "Add review notes of at least 8 characters.",
   "You cannot target that audience.",
   "You cannot change who sees this.",
+  "Only the author can publish without review.",
+  "You are not trusted to publish without review for this level.",
+  "You can only publish to your own level.",
+  "AI-generated tutorials always need an independent review.",
+  "Only drafts and tutorials in review can be published.",
 ];
 const message = (error: { message?: string } | null, fallback: string) =>
   error?.message && SAFE.includes(error.message) ? error.message : fallback;
@@ -106,7 +111,7 @@ async function saveAudiences(id: string, raw: FormDataEntryValue | null) {
 export async function createTutorialAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   let id: string | null = null;
   try {
-    const user = await requireStaff();
+    const user = await requireTutorialAuthor();
     const built = await buildRow(formData);
     if (!built.ok) return errorState(built.error);
     const supabase = await createServerSupabaseClient();
@@ -130,7 +135,7 @@ export async function createTutorialAction(_previous: ActionState, formData: For
 
 export async function updateTutorialAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   try {
-    await requireStaff();
+    await requireTutorialAuthor();
     const id = String(formData.get("tutorialId") ?? "");
     if (!UUID.test(id)) return errorState("Tutorial not found.");
     const built = await buildRow(formData);
@@ -150,9 +155,15 @@ export async function updateTutorialAction(_previous: ActionState, formData: For
   }
 }
 
-async function setStatus(formData: FormData, patch: Record<string, unknown>, done: string, fallback: string): Promise<ActionState> {
+async function setStatus(
+  formData: FormData,
+  patch: Record<string, unknown>,
+  done: string,
+  fallback: string,
+  guard: () => Promise<unknown> = requireTutorialAuthor
+): Promise<ActionState> {
   try {
-    await requireStaff();
+    await guard();
     const id = String(formData.get("tutorialId") ?? "");
     if (!UUID.test(id)) return errorState("Tutorial not found.");
     const supabase = await createServerSupabaseClient();
@@ -180,7 +191,26 @@ export async function archiveTutorialAction(_p: ActionState, fd: FormData) {
 export async function removeTutorialAction(_p: ActionState, fd: FormData) {
   const reason = String(fd.get("reason") ?? "").trim();
   if (reason.length < 8) return errorState("Give a removal reason of at least 8 characters.");
-  return setStatus(fd, { status: "removed", removal_reason: reason }, "Removed.", "The tutorial could not be removed.");
+  return setStatus(fd, { status: "removed", removal_reason: reason }, "Removed.", "The tutorial could not be removed.", requireStaff);
+}
+
+/** Trusted tutors only: the database checks trust, scope and authorship, and refuses AI content. */
+export async function selfPublishTutorialAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await requireTutorialAuthor();
+    const id = String(formData.get("tutorialId") ?? "");
+    if (!UUID.test(id)) return errorState("Tutorial not found.");
+    const supabase = await createServerSupabaseClient();
+    const { error } = await supabase.rpc("self_publish_tutorial", { p_id: id });
+    if (error) {
+      logServerError("tutorials.selfPublish", error);
+      return errorState(message(error, "The tutorial could not be published."));
+    }
+    revalidateTutorials(id);
+    return successState("Published. Students at your level can see it now.");
+  } catch (error) {
+    return errorState(accessErrorMessage(error, "The tutorial could not be published."));
+  }
 }
 
 export async function reviewTutorialAction(_previous: ActionState, formData: FormData): Promise<ActionState> {

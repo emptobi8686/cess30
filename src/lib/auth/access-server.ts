@@ -28,6 +28,14 @@ export async function requireCalendarEditorPage(): Promise<AccessContext> {
   return access;
 }
 
+/** For the tutorial workspace: staff and tutors. */
+export async function requireTutorialAuthorPage(): Promise<AccessContext> {
+  const access = await getAccessContext();
+  if (!access) redirect("/login");
+  if (!access.canAuthorTutorials) redirect("/access-denied");
+  return access;
+}
+
 /** Loaded once per request (React cache) and shared by layouts, pages and guards. */
 export const getAccessContext = cache(async (): Promise<AccessContext | null> => {
   const user = await getCurrentUser();

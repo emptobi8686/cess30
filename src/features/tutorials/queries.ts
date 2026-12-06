@@ -1,7 +1,8 @@
 import "server-only";
 
 import { AUDIENCE_SELECT } from "@/features/audiences/schema";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireTutorialAuthor } from "@/lib/auth/guards";
+import { engagementMap, type Engagement } from "@/features/tutorials/workspace";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type TutorialRow = {
@@ -40,7 +41,7 @@ export const TUTORIAL_SELECT = `id, title, description, topic, course_id, level_
   tutorial_audiences ( ${AUDIENCE_SELECT} )`;
 
 export async function getTutorialAdminList(tab: string): Promise<TutorialRow[]> {
-  const access = await requireStaff();
+  const access = await requireTutorialAuthor();
   const supabase = await createServerSupabaseClient();
   let query = supabase.from("tutorials").select(TUTORIAL_SELECT).order("created_at", { ascending: false });
   if (tab === "links") query = query.in("link_status", ["broken", "unavailable_embed"]);
@@ -55,7 +56,7 @@ export async function getTutorialAdminList(tab: string): Promise<TutorialRow[]> 
 }
 
 export async function getTutorialAdmin(id: string): Promise<{ tutorial: TutorialRow; reviewerName: string | null; userId: string } | null> {
-  const access = await requireStaff();
+  const access = await requireTutorialAuthor();
   const supabase = await createServerSupabaseClient();
   const { data: manage } = await supabase.rpc("can_manage_tutorial", { p_id: id });
   if (manage !== true) return null;
@@ -73,8 +74,31 @@ export async function reviewerName(id: string | null): Promise<string | null> {
   return data?.full_name ?? null;
 }
 
+/** Save and completion counts for tutorials the caller manages (counts only, never who). */
+export async function getTutorialEngagement(ids: string[]): Promise<Map<string, Engagement>> {
+  if (ids.length === 0) return new Map();
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("tutorial_engagement", { p_ids: ids.slice(0, 200) });
+  if (error) return new Map();
+  return engagementMap(data as Array<{ tutorial_id: string; saves: number; completions: number }>);
+}
+
+/** Levels where the signed-in tutor may publish without review (admins grant this). */
+export async function getTrustedTutorLevels(userId: string): Promise<string[]> {
+  const supabase = await createServerSupabaseClient();
+  const { data } = await supabase.from("staff_assignments")
+    .select("level_code, expires_at")
+    .eq("user_id", userId).eq("capability", "tutor").eq("status", "active").eq("may_publish", true).is("revoked_at", null);
+  const now = Date.now();
+  return (data ?? [])
+    .filter((row) => row.level_code && (!row.expires_at || Date.parse(row.expires_at) > now))
+    .map((row) => row.level_code as string);
+}
+
 export async function getOpenTutorialReports() {
-  await requireStaff();
+  const access = await requireTutorialAuthor();
+  // Reports are handled by course representatives and administrators, not tutors.
+  if (!access.isStaff) return [];
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase.from("tutorial_reports")
     .select("id, tutorial_id, reason, details, created_at, tutorials ( title )")

@@ -8,7 +8,7 @@ import { assignmentStatusLabel, CAPABILITY_LABELS } from "@/features/staff/messa
 import { getStaffAssignments } from "@/features/staff/queries";
 import { requireAdminPage } from "@/lib/auth/access-server";
 import { formatTimestamp } from "@/lib/dates";
-import { ApproveForm, GrantForm, RevokeForm } from "./_components/staff-forms";
+import { ApproveForm, GrantForm, RevokeForm, TutorPublishingForm } from "./_components/staff-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +23,8 @@ export default async function StaffPage(props: PageProps<"/admin/staff">) {
       <div className="space-y-6">
         <PageHeader
           eyebrow="Admin · Staff"
-          title="Course representatives and administrators"
-          description="Each level is run by its course representative. Appointments expire with the academic session and every change is logged. Nobody can grant a role to themselves."
+          title="Staff, tutors and administrators"
+          description="Each level is run by its course representative; tutors write tutorials for one level and are reviewed unless an administrator trusts them. Appointments expire with the academic session and every change is logged. Nobody can grant a role to themselves."
         />
 
         <Card>
@@ -46,13 +46,17 @@ export default async function StaffPage(props: PageProps<"/admin/staff">) {
                         <p className="text-xs text-muted-foreground">
                           {CAPABILITY_LABELS[row.capability] ?? row.capability}
                           {row.level_code ? ` · Level ${row.level_code}` : ""}
+                          {row.capability === "tutor" ? (row.may_publish ? " · publishes without review" : " · reviewed before publishing") : ""}
                           {row.expires_at ? ` · until ${formatTimestamp(row.expires_at, { day: "numeric", month: "short", year: "numeric" })}` : ""}
                           {" · "}<span data-testid="assignment-status">{status}</span>
                         </p>
                         <p className="text-xs text-muted-foreground">{row.reason}</p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {row.status === "pending_approval" && row.granted_by !== access.userId ? <ApproveForm assignmentId={row.id} name={name} /> : null}
+                        {row.capability === "tutor" && row.status === "active" && row.user_id !== access.userId ? (
+                          <TutorPublishingForm assignmentId={row.id} name={name} mayPublish={row.may_publish} />
+                        ) : null}
                         {row.user_id !== access.userId ? <RevokeForm assignmentId={row.id} name={name} /> : null}
                       </div>
                     </li>

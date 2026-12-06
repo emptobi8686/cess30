@@ -12,6 +12,7 @@ import {
   removeTutorialAction,
   resolveTutorialReportAction,
   reviewTutorialAction,
+  selfPublishTutorialAction,
   submitForReviewAction,
 } from "@/features/tutorials/actions";
 import { IDLE_ACTION_STATE } from "@/lib/action-state";
@@ -27,7 +28,21 @@ function Simple({ id, label, action: fn, variant }: { id: string; label: string;
   );
 }
 
-export function TutorialStatusControls({ id, status, reviewStatus }: { id: string; status: string; reviewStatus: string }) {
+export function TutorialStatusControls({
+  id,
+  status,
+  reviewStatus,
+  canRemove = true,
+  canSelfPublish = false,
+}: {
+  id: string;
+  status: string;
+  reviewStatus: string;
+  /** Taking a tutorial down is for course representatives and administrators. */
+  canRemove?: boolean;
+  /** A trusted tutor's own draft at their level. */
+  canSelfPublish?: boolean;
+}) {
   const [removeState, remove, removing] = useActionState(removeTutorialAction, IDLE_ACTION_STATE);
   if (status === "removed") return <p className="text-sm text-muted-foreground">Removed.</p>;
   return (
@@ -36,14 +51,18 @@ export function TutorialStatusControls({ id, status, reviewStatus }: { id: strin
         {status === "draft" ? <Simple id={id} label="Send for review" action={submitForReviewAction} variant="outline" /> : null}
         {status !== "published" && reviewStatus === "approved" ? <Simple id={id} label="Publish" action={publishTutorialAction} /> : null}
         {status === "published" ? <Simple id={id} label="Archive" action={archiveTutorialAction} variant="outline" /> : null}
+        {canSelfPublish && reviewStatus !== "approved" ? <Simple id={id} label="Publish without review" action={selfPublishTutorialAction} /> : null}
       </div>
-      <form action={remove} className="space-y-2 rounded-lg border border-destructive/30 p-3">
+      {canSelfPublish ? (
+        <p className="text-xs text-muted-foreground">You are trusted to publish to your own level. Students see it straight away; it is recorded as published without review.</p>
+      ) : null}
+      {canRemove ? <form action={remove} className="space-y-2 rounded-lg border border-destructive/30 p-3">
         <input type="hidden" name="tutorialId" value={id} />
         <Label htmlFor={`tu-remove-${id}`}>Take down</Label>
         <Input id={`tu-remove-${id}`} name="reason" minLength={8} maxLength={500} required placeholder="Reason" />
         <Button type="submit" size="sm" variant="destructive" disabled={removing}>Remove</Button>
         <FormStatus state={removeState} />
-      </form>
+      </form> : null}
     </div>
   );
 }

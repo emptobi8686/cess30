@@ -36,6 +36,9 @@ test.describe("accessibility: authenticated pages (BP-036)", () => {
     ["admin@e2e.test", "/admin/courses"],
     ["admin@e2e.test", "/admin/academic/calendar"],
     ["admin@e2e.test", "/admin/academic/sessions"],
+    ["admin@e2e.test", "/admin/tutorials"],
+    ["placed@e2e.test", "/tutorials"],
+    ["admin@e2e.test", "/admin/staff"],
   ];
   for (const [account, path] of pages) {
     test(`${path} has no WCAG A/AA violations`, async ({ page }) => {

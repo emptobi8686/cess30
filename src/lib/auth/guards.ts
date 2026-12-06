@@ -10,7 +10,7 @@ import { studentAccessLevel, type AccessContext } from "@/lib/auth/access";
 
 export const ACCESS_DENIED_MESSAGE = "You do not have access to this action.";
 
-export type AccessNeed = "admin" | "staff" | "calendar" | "read" | "full";
+export type AccessNeed = "admin" | "staff" | "calendar" | "author" | "read" | "full";
 
 export class AccessDeniedError extends Error {
   readonly code: "unauthenticated" | "forbidden" | "suspended";
@@ -34,6 +34,12 @@ export function assertAccess(ctx: AccessContext | null, need: AccessNeed): Acces
   if (need === "calendar") {
     if (!ctx.canEditCalendar) throw new AccessDeniedError("forbidden");
     if (!ctx.isAdmin && studentAccessLevel(ctx) === "none") throw new AccessDeniedError("suspended");
+    return ctx;
+  }
+
+  if (need === "author") {
+    if (!ctx.canAuthorTutorials) throw new AccessDeniedError("forbidden");
+    if (!ctx.isAdmin && studentAccessLevel(ctx) !== "full") throw new AccessDeniedError("forbidden");
     return ctx;
   }
 
@@ -83,6 +89,11 @@ export async function requireStaff(): Promise<AccessContext> {
 /** Administrators and calendar editors. The calendar RPCs check can_edit_calendar() again. */
 export async function requireCalendarEditor(): Promise<AccessContext> {
   return assertAccess(await loadAccessContext(), "calendar");
+}
+
+/** Staff and tutors writing tutorials. RLS limits a tutor to their own drafts at their own level. */
+export async function requireTutorialAuthor(): Promise<AccessContext> {
+  return assertAccess(await loadAccessContext(), "author");
 }
 
 export async function requireStudentAccess(need: "read" | "full"): Promise<AccessContext> {

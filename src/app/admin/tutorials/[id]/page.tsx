@@ -3,7 +3,9 @@ import { AdminShell } from "@/components/shared/admin-shell";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAudienceOptions } from "@/features/audiences/server";
-import { getTutorialAdmin } from "@/features/tutorials/queries";
+import { getTrustedTutorLevels, getTutorialAdmin, getTutorialEngagement } from "@/features/tutorials/queries";
+import { canOfferSelfPublish, engagementLabel } from "@/features/tutorials/workspace";
+import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
 import { formatTimestamp } from "@/lib/dates";
 import { TutorialForm } from "../_components/tutorial-form";
 import { ReviewPanel, TutorialStatusControls } from "../_components/review-forms";
@@ -14,10 +16,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function AdminTutorialPage(props: PageProps<"/admin/tutorials/[id]">) {
   const { id } = await props.params;
   if (!UUID.test(id)) notFound();
-  const [detail, { courses }] = await Promise.all([getTutorialAdmin(id), getAudienceOptions()]);
+  const access = await requireTutorialAuthorPage();
+  const [detail, { courses }, trustedLevels, engagement] = await Promise.all([
+    getTutorialAdmin(id),
+    getAudienceOptions(),
+    getTrustedTutorLevels(access.userId),
+    getTutorialEngagement([id]),
+  ]);
   if (!detail) notFound();
   const { tutorial: t, reviewerName, userId } = detail;
   const isCreator = t.created_by === userId;
+  const counts = engagementLabel(engagement.get(t.id));
   return (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
@@ -35,12 +44,21 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
                 {t.review_notes ? <p className="text-muted-foreground">Last notes: {t.review_notes}</p> : null}
                 {isCreator ? (
                   <p className="text-muted-foreground">You created this tutorial, so another reviewer must approve it.</p>
+                ) : !access.isStaff ? (
+                  <p className="text-muted-foreground">A course representative or administrator reviews tutorials.</p>
                 ) : t.status !== "removed" ? <ReviewPanel id={t.id} /> : null}
+                {counts ? <p className="text-muted-foreground">Students: {counts}.</p> : null}
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base">Status</CardTitle></CardHeader>
-              <CardContent><TutorialStatusControls id={t.id} status={t.status} reviewStatus={t.review_status} /></CardContent>
+              <CardContent><TutorialStatusControls
+                id={t.id}
+                status={t.status}
+                reviewStatus={t.review_status}
+                canRemove={access.isStaff}
+                canSelfPublish={canOfferSelfPublish(t, userId, trustedLevels)}
+              /></CardContent>
             </Card>
           </div>
         </div>
