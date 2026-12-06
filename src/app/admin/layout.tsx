@@ -16,14 +16,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/login");
   }
 
-  if (!access.isStaff && !access.canEditCalendar && !access.canAuthorTutorials) {
+  if (!access.isStaff && !access.canEditCalendar && !access.canAuthorTutorials && !access.canReviewTutorials) {
     redirect("/access-denied");
   }
 
   const audienceOptions = await getAudienceOptions();
 
   return (
-    <StaffAccessProvider value={{ isAdmin: access.isAdmin, staffLevels: access.staffLevels, canEditCalendar: access.canEditCalendar, tutorLevels: access.tutorLevels }}>
+    <StaffAccessProvider value={{ isAdmin: access.isAdmin, staffLevels: access.staffLevels, canEditCalendar: access.canEditCalendar, tutorLevels: access.tutorLevels, reviewerLevels: access.reviewerLevels }}>
       <AudienceOptionsProvider value={audienceOptions}>{children}</AudienceOptionsProvider>
     </StaffAccessProvider>
   );

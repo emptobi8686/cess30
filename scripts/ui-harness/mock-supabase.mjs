@@ -343,6 +343,10 @@ const tables = {
     { id: 2, entity: "semester", entity_id: uuid(11), action: "updated", status: null, old_values: { ends_on: day(50) }, new_values: { ends_on: day(60) }, reason: "Two-week extension after the strike", changed_at: ago(48) },
     { id: 3, entity: "event", entity_id: uuid(1501), action: "created", status: "draft", old_values: null, new_values: {}, reason: null, changed_at: ago(300) },
   ],
+  problem_reports: [
+    { id: uuid(1700), reporter_id: uuid(901), kind: "timetable", level_code: "200", details: "The Tuesday CVE201 lecture is listed in LT1 but it holds in LT2.", page_path: "/timetable", status: "open", created_at: ago(5), resolved_at: null, resolution_note: null, lecture_sessions: null },
+    { id: uuid(1701), reporter_id: uuid(901), kind: "app", level_code: null, details: "The quests page did not load on my phone yesterday evening, it showed a blank screen with a very long description to test wrapping on narrow screens.", page_path: "/quests", status: "resolved", created_at: ago(50), resolved_at: ago(20), resolution_note: "Fixed in the latest release.", lecture_sessions: null },
+  ],
   tutorial_playlists: [],
   tutorial_progress: [{ tutorial_id: tutorials[0].id, status: "in_progress", percent_watched: 40 }, { tutorial_id: tutorials[3].id, status: "completed", percent_watched: 100 }],
   tutorial_saves: [],
@@ -374,6 +378,8 @@ const rpcs = {
   managed_tutorial_ids: () => tutorials.map((t) => t.id),
   can_manage_library_resource: () => true,
   can_manage_tutorial: () => true,
+  can_review_tutorial: () => true,
+  tutorial_review_queue_ids: () => tutorials.slice(0, 2).map((t) => t.id),
 };
 
 function applyFilters(rows, params) {

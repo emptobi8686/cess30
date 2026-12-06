@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { formatTime, formatDisplayDate, formatShortDay, getDayOfMonth } from "@/lib/dates";
@@ -48,6 +49,15 @@ function SessionCard({
           <p>{formatTime(session.start_time)} – {formatTime(session.end_time)}</p>
           <p>{session.venue}</p>
           {session.lecturer_name && <p>{session.lecturer_name}</p>}
+          <p>
+            <Link
+              href={`/settings/report?kind=timetable&lecture=${session.id}&from=/timetable`}
+              className="inline-block py-1 text-primary underline-offset-2 hover:underline"
+              aria-label={`Report an error in ${session.courses.course_code} on this day`}
+            >
+              Report an error
+            </Link>
+          </p>
         </div>
       )}
       {compact && (

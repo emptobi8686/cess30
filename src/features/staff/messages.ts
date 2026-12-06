@@ -20,6 +20,8 @@ export const STAFF_RPC_MESSAGES = [
   "That person is already a tutor for this level.",
   "That is not an active tutor assignment.",
   "You cannot change your own publishing rights.",
+  "A tutorial reviewer must be assigned to one level.",
+  "That person already reviews tutorials for this level.",
 ] as const;
 
 export function staffRpcMessage(error: { message?: string }, fallback: string): string {
@@ -31,6 +33,7 @@ export const CAPABILITY_LABELS: Record<string, string> = {
   level_coordinator: "Course representative",
   calendar_editor: "Calendar editor",
   tutor: "Tutor",
+  tutorial_reviewer: "Tutorial reviewer",
 };
 
 export function assignmentStatusLabel(row: { status: string; expires_at: string | null }, now = new Date()): string {

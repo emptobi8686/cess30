@@ -3,9 +3,9 @@
 import { createContext, useContext } from "react";
 
 /** What the admin area shows to this user. Navigation only: the database authorises every write. */
-export type StaffAccess = { isAdmin: boolean; staffLevels: string[]; canEditCalendar: boolean; tutorLevels: string[] };
+export type StaffAccess = { isAdmin: boolean; staffLevels: string[]; canEditCalendar: boolean; tutorLevels: string[]; reviewerLevels: string[] };
 
-const StaffAccessContext = createContext<StaffAccess>({ isAdmin: false, staffLevels: [], canEditCalendar: false, tutorLevels: [] });
+const StaffAccessContext = createContext<StaffAccess>({ isAdmin: false, staffLevels: [], canEditCalendar: false, tutorLevels: [], reviewerLevels: [] });
 
 export function StaffAccessProvider({ value, children }: { value: StaffAccess; children: React.ReactNode }) {
   return <StaffAccessContext.Provider value={value}>{children}</StaffAccessContext.Provider>;

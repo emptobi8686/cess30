@@ -9,7 +9,7 @@ import { studentAccessLevel, type AccessContext } from "@/lib/auth/access";
  *   admin              → /admin/*, plus student routes per their own verification status
  *   course rep (staff) → /admin/* except verification, staff and the academic calendar
  *   calendar editor    → /admin/academic/calendar and /admin/academic/sessions (admins too)
- *   tutor              → /admin/tutorials (staff too)
+ *   tutor / reviewer   → /admin/tutorials (staff too)
  *
  * This is coarse navigation control. Server actions, route handlers and RLS
  * enforce access independently.
@@ -68,7 +68,7 @@ export function routeDecision(ctx: AccessContext, pathname: string): RouteDecisi
     case "calendar":
       return ctx.canEditCalendar ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
     case "tutor":
-      return ctx.canAuthorTutorials ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
+      return ctx.canAuthorTutorials || ctx.canReviewTutorials ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
     case "staff":
       return ctx.isStaff ? { action: "allow" } : { action: "redirect", to: "/access-denied" };
     case "suspended-page":

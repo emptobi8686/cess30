@@ -9,8 +9,8 @@ import { logServerError } from "@/lib/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f-]{36}$/i;
-const CAPABILITIES = ["department_admin", "level_coordinator", "calendar_editor", "tutor"] as const;
-const LEVEL_SCOPED = ["level_coordinator", "tutor"];
+const CAPABILITIES = ["department_admin", "level_coordinator", "calendar_editor", "tutor", "tutorial_reviewer"] as const;
+const LEVEL_SCOPED = ["level_coordinator", "tutor", "tutorial_reviewer"];
 
 function revalidateStaff() {
   revalidatePath("/admin/staff");
@@ -27,7 +27,9 @@ export async function grantCapabilityAction(_previous: ActionState, formData: Fo
     if (!UUID.test(userId)) return errorState("Choose a person.");
     if (!(CAPABILITIES as readonly string[]).includes(capability)) return errorState("Choose a role.");
     if (LEVEL_SCOPED.includes(capability) && !(LEVEL_CODES as readonly string[]).includes(levelCode)) {
-      return errorState(capability === "tutor" ? "Choose the level they tutor." : "Choose the level they represent.");
+      return errorState(
+        capability === "tutor" ? "Choose the level they tutor." : capability === "tutorial_reviewer" ? "Choose the level they review." : "Choose the level they represent."
+      );
     }
     const supabase = await createServerSupabaseClient();
     const { error } = await supabase.rpc("grant_capability", {
@@ -51,7 +53,9 @@ export async function grantCapabilityAction(_previous: ActionState, formData: Fo
           ? "Calendar editor appointed until the end of the session."
           : capability === "tutor"
             ? `Tutor for level ${levelCode} appointed. Their tutorials are reviewed before students see them.`
-            : `Course representative for level ${levelCode} appointed.`
+            : capability === "tutorial_reviewer"
+              ? `Tutorial reviewer for level ${levelCode} appointed. They review tutorials but cannot edit or publish them.`
+              : `Course representative for level ${levelCode} appointed.`
     );
   } catch (error) {
     return errorState(accessErrorMessage(error, "The role could not be granted."));

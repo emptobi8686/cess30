@@ -5,35 +5,29 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { audienceBadge } from "@/features/audiences/schema";
 import { getOpenTutorialReports, getTutorialAdminList, getTutorialEngagement } from "@/features/tutorials/queries";
-import { engagementLabel } from "@/features/tutorials/workspace";
+import { engagementLabel, workspaceTabs } from "@/features/tutorials/workspace";
 import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
 import { ResolveTutorialReport } from "./_components/review-forms";
 
 export const dynamic = "force-dynamic";
 
-const TABS = [
-  { key: "draft", label: "Drafts" },
-  { key: "in_review", label: "In review" },
-  { key: "published", label: "Published" },
-  { key: "reported", label: "Reported" },
-  { key: "links", label: "Link problems" },
-] as const;
-
 export default async function AdminTutorialsPage(props: PageProps<"/admin/tutorials">) {
   const access = await requireTutorialAuthorPage();
   const params = await props.searchParams;
-  // Tutors write their own tutorials; reports are handled by course representatives and administrators.
-  const tabs = access.isStaff ? TABS : TABS.filter((t) => t.key !== "reported");
-  const tab = tabs.find((t) => t.key === params.tab)?.key ?? "draft";
+  // Tutors write, reviewers review, course representatives and administrators also handle reports.
+  const tabs = workspaceTabs(access);
+  const tab = tabs.find((t) => t.key === params.tab)?.key ?? tabs[0].key;
   const [rows, reports] = await Promise.all([tab === "reported" ? Promise.resolve([]) : getTutorialAdminList(tab), getOpenTutorialReports()]);
   const engagement = tab === "published" ? await getTutorialEngagement(rows.map((t) => t.id)) : new Map();
   return (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
-        <PageHeader eyebrow={access.isStaff ? "Admin · Tutorials" : "Tutor workspace"} title="Tutorials"
+        <PageHeader eyebrow={access.isStaff ? "Admin · Tutorials" : "Workspace · Tutorials"} title="Tutorials"
           description={access.isStaff
             ? "Curated videos for each level. Someone other than the creator reviews each one before students see it."
-            : `Your tutorials for level ${access.tutorLevels.join(", ")}. A course representative or administrator reviews each one before students see it.`} />
+            : access.canAuthorTutorials
+              ? `Your tutorials for level ${access.tutorLevels.join(", ")}. Someone else reviews each one before students see it.`
+              : `Tutorials waiting for review at level ${access.reviewerLevels.join(", ")}. You can review, not edit, and never your own.`} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Tutorial queues" className="flex flex-wrap gap-2 text-sm">
             {tabs.map((t) => (
@@ -43,7 +37,7 @@ export default async function AdminTutorialsPage(props: PageProps<"/admin/tutori
               </Link>
             ))}
           </nav>
-          <ButtonLink href="/admin/tutorials/new">New tutorial</ButtonLink>
+          {access.canAuthorTutorials ? <ButtonLink href="/admin/tutorials/new">New tutorial</ButtonLink> : null}
         </div>
         {tab === "reported" ? (
           reports.length === 0 ? <p className="text-sm text-muted-foreground">No open reports.</p> : (

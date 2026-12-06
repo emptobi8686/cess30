@@ -18,6 +18,7 @@ import {
   UsersRound,
   PlayCircle,
   CalendarRange,
+  Flag,
 } from "lucide-react";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -47,12 +48,18 @@ const NAV_ICONS = {
   Courses: BookOpen,
   Academic: GraduationCap,
   Tutorials: PlayCircle,
+  Reports: Flag,
   Staff: UsersRound,
 } as const;
 
 function useAdminNavItems() {
-  const { isAdmin, staffLevels, canEditCalendar, tutorLevels } = useStaffAccess();
-  return visibleAdminNav({ isAdmin, isStaff: isAdmin || staffLevels.length > 0, canEditCalendar, isTutor: tutorLevels.length > 0 }).map((item) => ({ ...item, icon: NAV_ICONS[item.label] }));
+  const { isAdmin, staffLevels, canEditCalendar, tutorLevels, reviewerLevels } = useStaffAccess();
+  return visibleAdminNav({
+    isAdmin,
+    isStaff: isAdmin || staffLevels.length > 0,
+    canEditCalendar,
+    isTutor: tutorLevels.length > 0 || reviewerLevels.length > 0,
+  }).map((item) => ({ ...item, icon: NAV_ICONS[item.label] }));
 }
 
 function AdminSidebarNav({ currentLabel }: { currentLabel: string }) {

@@ -6,7 +6,7 @@ import { parseAudienceField } from "@/features/audiences/schema";
 import { tutorialSchema } from "@/features/tutorials/schema";
 import { parseVideoUrl, watchUrlFor } from "@/features/tutorials/video-url";
 import { errorState, successState, type ActionState } from "@/lib/action-state";
-import { accessErrorMessage, requireStaff, requireTutorialAuthor } from "@/lib/auth/guards";
+import { accessErrorMessage, requireStaff, requireTutorialAuthor, requireTutorialReviewer } from "@/lib/auth/guards";
 import { logServerError } from "@/lib/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -215,7 +215,7 @@ export async function selfPublishTutorialAction(_previous: ActionState, formData
 
 export async function reviewTutorialAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   try {
-    await requireStaff();
+    await requireTutorialReviewer();
     const id = String(formData.get("tutorialId") ?? "");
     const decision = String(formData.get("decision") ?? "");
     const notes = String(formData.get("notes") ?? "");

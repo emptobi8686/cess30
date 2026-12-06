@@ -5,7 +5,7 @@ import { FEATURES } from "@/config/features";
  *   staff    → administrators and course representatives
  *   admin    → administrators only
  *   calendar → administrators and calendar editors
- *   tutor    → administrators, course representatives and tutors
+ *   tutor    → administrators, course representatives, tutors and tutorial reviewers
  */
 export const ADMIN_NAV = [
   { label: "Overview", href: "/admin", access: "staff" },
@@ -17,6 +17,7 @@ export const ADMIN_NAV = [
   { label: "Courses", href: "/admin/courses", access: "staff" },
   { label: "Academic", href: "/admin/academic", access: "staff" },
   { label: "Tutorials", href: "/admin/tutorials", access: "tutor" },
+  { label: "Reports", href: "/admin/reports", access: "staff" },
   { label: "Staff", href: "/admin/staff", access: "admin" },
 ] as const;
 
@@ -44,5 +45,6 @@ export function workspaceHref(capabilities: Array<{ capability: string }>): stri
   if (held.has("department_admin") || held.has("level_coordinator")) return "/admin";
   if (held.has("calendar_editor")) return "/admin/academic/calendar";
   if (held.has("tutor")) return "/admin/tutorials";
+  if (held.has("tutorial_reviewer")) return "/admin/tutorials?tab=review";
   return null;
 }

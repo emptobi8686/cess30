@@ -16,7 +16,7 @@ export type AccessLevel = "none" | "read" | "full";
 export type AppRole = "student" | "admin";
 
 /** Staff capabilities approved by decision 0004 (P7). */
-export type Capability = "department_admin" | "level_coordinator" | "calendar_editor" | "tutor";
+export type Capability = "department_admin" | "level_coordinator" | "calendar_editor" | "tutor" | "tutorial_reviewer";
 
 export type CapabilityRow = { capability: string; level_code: string | null };
 
@@ -34,8 +34,12 @@ export type AccessContext = {
   canEditCalendar: boolean;
   /** Levels this user tutors (sorted). Tutors write their own tutorials and nothing else; they are not staff. */
   tutorLevels: string[];
-  /** Admin, course rep or tutor: may open the tutorial workspace. */
+  /** Admin, course rep or tutor: may write tutorials. */
   canAuthorTutorials: boolean;
+  /** Levels this user reviews tutorials for as a tutorial reviewer (sorted). Review only. */
+  reviewerLevels: string[];
+  /** Admin, course rep or tutorial reviewer: may review tutorials (never their own). */
+  canReviewTutorials: boolean;
 };
 
 const KNOWN_ROLES: readonly AppRole[] = ["student", "admin"];
@@ -82,6 +86,13 @@ export function resolveAccess(
         .map((row) => row.level_code as string)
     )
   ).sort();
+  const reviewerLevels = Array.from(
+    new Set(
+      capabilityRows
+        .filter((row) => row.capability === "tutorial_reviewer" && row.level_code)
+        .map((row) => row.level_code as string)
+    )
+  ).sort();
   const isStaff = isAdmin || staffLevels.length > 0;
 
   return {
@@ -94,6 +105,8 @@ export function resolveAccess(
     canEditCalendar: isAdmin || capabilityRows.some((row) => row.capability === "calendar_editor"),
     tutorLevels,
     canAuthorTutorials: isStaff || tutorLevels.length > 0,
+    reviewerLevels,
+    canReviewTutorials: isStaff || reviewerLevels.length > 0,
   };
 }
 
