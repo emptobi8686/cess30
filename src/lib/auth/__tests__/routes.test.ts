@@ -10,6 +10,7 @@ describe("routeAccessLevel", () => {
   const cases: Array<[string, ReturnType<typeof routeAccessLevel>]> = [
     ["/", "public"],
     ["/login", "public"],
+    ["/privacy", "public"],
     ["/dashboard", "read"],
     ["/timetable", "read"],
     ["/announcements", "read"],

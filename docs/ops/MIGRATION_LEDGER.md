@@ -1,6 +1,6 @@
 # Remote Migration Ledger
 
-**Status: CAPTURED 2026-11-23/24. Remote is at 039.**
+**Status: CAPTURED 2026-12-06. Remote is at 049; 050 and 051 are applied with the W7 release.**
 
 The remote Supabase project was not reachable from the implementation session
 (the Supabase connector listed no projects), so the ledger below has not been captured yet.
@@ -28,6 +28,10 @@ Paste the full Local/Remote table below, with date and operator name.
 | 2026-11-24 | same | `041_level_claims_count` (a requested level counts for level content) and `042_profile_backfill` (profiles for pre-030 accounts) applied to remote 2026-11-24 (recorded as versions `041`, `042`), ahead of the still-unapplied `040`. |
 | 2026-11-25 | same | `043_quest_evidence_files` (photo/PDF quest evidence, own-folder uploads) applied to remote 2026-11-25 (recorded as version `043`). |
 | 2026-11-24 | same | Applied `039_library` (version renumbered to `039`). Checks: `library` bucket private, 0 storage policies on it, all `library_*` tables have RLS, `search_library` runs. |
+| 2026-12-05 | Claude session (Supabase connector, owner-approved) | `040_tutorials` applied (recorded as `040`). |
+| 2026-12-05 → 06 | same | `044`–`049` applied through the connector, which recorded them under timestamp versions (`20261205211526_044_quest_resubmission` … `20261206185856_049_notification_matrix`). The names keep the repository number; `supabase migration list` shows these as remote-only timestamps, which is expected. |
+| 2026-12-06 | same | `049_notification_matrix` checks: 5 functions present, `scheduler_runs` has RLS, 3 new preference columns, lecture `version`/`changed_at` and trigger present. Scheduler recorded 149 successful runs, none failed, in the first 2.5 hours. |
+| 2026-12-06 | same | W7: `050_leaderboard_privacy` and `051_rls_initplan` (see the W7 pull request for the post-checks). |
 
 ## Static evidence (recorded 2026-11-23)
 
@@ -40,3 +44,12 @@ parse cannot have been applied as written, so the remote ledger is expected to s
 - `authenticated` can execute ~44 SECURITY DEFINER RPCs: intentional; each checks the caller inside (auth.uid(), is_admin, has_capability).
 - `public.rls_auto_enable()` is executable by `anon`: not created by this repository (likely the dashboard's auto-RLS event trigger). Review in the dashboard; revoke EXECUTE from anon if not needed.
 - Pre-existing: `push_subscriptions` has RLS with no policies (service-role only by design), `citext` extension in `public`, leaked-password protection disabled in Auth settings.
+
+## Advisor review for W7 (2026-12-06)
+
+- **Fixed:** `auth_rls_initplan` (44 policies). `051_rls_initplan` rewrites `auth.uid()` as `(select auth.uid())`; the rules are unchanged. `750_rls_initplan.test.sql` fails if a new policy uses a bare `auth.uid()`.
+- **Reviewed, intentional:** 66 SECURITY DEFINER functions callable by `authenticated`. Every function that changes data checks the caller. The read-only ones without a caller check (`offering_for`, `semester_for_date`, `quest_is_open`, `quest_level`) return reference values only; `popular_tutorials` and `tutorial_engagement` filter by `can_view_tutorial` / `can_manage_tutorial`, and `popular_tutorials` returns nothing until 5 students have completed tutorials.
+- **By design:** `push_subscriptions` has RLS with no policies (service role only).
+- **Owner action:** turn on leaked-password protection (Supabase dashboard → Authentication → Passwords). It is a project setting, not SQL.
+- **Deferred:** `citext` in `public`. Moving it changes how functions with `search_path = pg_catalog, public` resolve the type, so it needs its own change and tests.
+- **Informational, not changed:** 97 foreign keys without covering indexes (mostly `created_by`/`updated_by` audit columns, never filtered on), 22 unused indexes on small tables, 12 tables with more than one permissive policy for a role (admin and own-row policies kept separate on purpose). The `library_*` findings go away with W8.
