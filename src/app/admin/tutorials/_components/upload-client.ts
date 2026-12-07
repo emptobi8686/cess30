@@ -2,7 +2,7 @@
 
 /**
  * Browser side of Tutor Studio uploads. The file goes straight from the tutor's device to
- * storage (Supabase for PDFs, Cloudflare R2 for videos), with progress, and the server then
+ * storage (Cloudflare R2 when set up; Supabase for PDFs until then), with progress, and the server then
  * checks it. XMLHttpRequest is used instead of fetch because only it reports upload progress.
  */
 import { finishUploadAction, startUploadAction } from "@/features/tutorials/material-actions";
@@ -53,14 +53,15 @@ export async function uploadMaterialFile(
   const started = await startUploadAction(id, kind, { type: file.type, size: file.size, name: file.name });
   if (!started.ok) return started;
   onProgress(0);
-  const sent = kind === "pdf"
-    ? await uploadToSupabase(started.data.path, file, onProgress)
-    : started.data.uploadUrl
-      ? await put("PUT", started.data.uploadUrl, file, { "content-type": "video/mp4" }, onProgress).then((s) => s >= 200 && s < 300)
+  const { path, provider, uploadUrl } = started.data;
+  const sent = provider === "r2" && uploadUrl
+    ? await put("PUT", uploadUrl, file, { "content-type": kind === "pdf" ? "application/pdf" : "video/mp4" }, onProgress).then((s) => s >= 200 && s < 300)
+    : provider === "supabase" && kind === "pdf"
+      ? await uploadToSupabase(path, file, onProgress)
       : false;
   if (!sent) return { ok: false, error: "The upload was interrupted. Check your connection and try again." };
   onProgress(1);
-  return finishUploadAction(id, kind, started.data.path, facts);
+  return finishUploadAction(id, kind, path, provider, facts);
 }
 
 /** Page count and a first-page image of a local PDF, for the tutor's preview. */

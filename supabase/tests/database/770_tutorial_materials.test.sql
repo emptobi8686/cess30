@@ -2,7 +2,7 @@
 -- gate, file access, tutor notifications and the rollback.
 begin;
 \ir _helpers.psql
-select plan(34);
+select plan(35);
 
 select tests.create_user('tm-admin@test.local', '{"full_name":"Admin","matric_number":"977000001"}') as adm \gset
 select tests.create_user('tm-tutor@test.local', '{"full_name":"Tutor One","matric_number":"977000002"}') as tut \gset
@@ -119,6 +119,18 @@ select is((select count(*)::int from public.tutorial_authors(array['00000000-000
 select tests.authenticate_as(:'s200');
 select is((select count(*)::int from public.tutorial_authors(array['00000000-0000-0000-0000-00000000b770'::uuid])), 0,
   'nor for unpublished ones');
+
+-- PDFs may live in R2 too ----------------------------------------------------------------
+select tests.authenticate_as(:'tut');
+insert into public.tutorials (id, title, topic, level_code, source_type, content_type, material_kind, created_by)
+values ('00000000-0000-0000-0000-00000000c770', 'Past questions', 'Beams', '200', 'tutor_upload', 'pdf', 'past_questions', :'tut');
+select tests.as_postgres();
+set local role service_role;
+select lives_ok($$update public.tutorials set storage_provider = 'r2',
+  storage_path = '00000000-0000-0000-0000-00000000c770/00000000-0000-0000-0000-000000000005.pdf',
+  file_mime = 'application/pdf', file_size_bytes = 4096, upload_status = 'uploaded'
+  where id = '00000000-0000-0000-0000-00000000c770'$$, 'a PDF can be stored in R2');
+reset role;
 
 -- PDF reading position ------------------------------------------------------------------------
 select tests.authenticate_as(:'s200');

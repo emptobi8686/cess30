@@ -13,9 +13,16 @@ import { r2Host, type R2Config } from "./r2-config";
 
 export { r2Config, type R2Config } from "./r2-config";
 
-type Signed = { method: "GET" | "PUT" | "HEAD" | "DELETE"; key: string; expiresIn: number; contentType?: string };
+type Signed = {
+  method: "GET" | "PUT" | "HEAD" | "DELETE";
+  key: string;
+  expiresIn: number;
+  contentType?: string;
+  /** GET only: make the browser save the file under this name instead of showing it. */
+  downloadAs?: string;
+};
 
-export function r2SignedUrl(config: R2Config, { method, key, expiresIn, contentType }: Signed): string {
+export function r2SignedUrl(config: R2Config, { method, key, expiresIn, contentType, downloadAs }: Signed): string {
   return presignUrl({
     method,
     host: r2Host(config),
@@ -25,6 +32,7 @@ export function r2SignedUrl(config: R2Config, { method, key, expiresIn, contentT
     secretAccessKey: config.secretAccessKey,
     expiresIn,
     signedHeaders: contentType ? { "content-type": contentType } : undefined,
+    query: downloadAs ? { "response-content-disposition": `attachment; filename="${downloadAs.replace(/["\\\r\n]/g, "")}"` } : undefined,
   });
 }
 

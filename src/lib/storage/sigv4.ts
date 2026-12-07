@@ -24,6 +24,8 @@ export type PresignInput = {
   now?: Date;
   /** Extra headers the request must send exactly (lower-case names), e.g. content-type. */
   signedHeaders?: Record<string, string>;
+  /** Extra query parameters to sign, e.g. response-content-disposition for a download name. */
+  query?: Record<string, string>;
 };
 
 /** RFC 3986 encoding as SigV4 requires: everything but A-Z a-z 0-9 - _ . ~ */
@@ -67,6 +69,7 @@ export function presignUrl(input: PresignInput): string {
     "X-Amz-Date": stamp,
     "X-Amz-Expires": String(input.expiresIn),
     "X-Amz-SignedHeaders": signedHeaders,
+    ...input.query,
   };
   const canonicalQuery = Object.keys(query).sort().map((k) => `${encode(k)}=${encode(query[k])}`).join("&");
   const canonicalHeaders = headerNames.map((name) => `${name}:${headers[name]}\n`).join("");

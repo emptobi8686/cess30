@@ -30,6 +30,18 @@ export async function mediaFor(t: TutorialRow): Promise<MaterialMedia> {
   if (t.content_type === "video_link") return null;
   if (t.upload_status !== "uploaded" || !t.storage_path) return { kind: "unavailable", reason: "This file is not available yet." };
 
+  if (t.content_type === "pdf" && t.storage_provider === "r2") {
+    const config = r2Config();
+    if (!config) return { kind: "unavailable", reason: "This PDF is temporarily unavailable." };
+    return {
+      kind: "pdf",
+      url: r2SignedUrl(config, { method: "GET", key: t.storage_path, expiresIn: PDF_TTL_SECONDS }),
+      downloadUrl: t.allow_download
+        ? r2SignedUrl(config, { method: "GET", key: t.storage_path, expiresIn: PDF_TTL_SECONDS, downloadAs: downloadName(t.title, "pdf") })
+        : null,
+    };
+  }
+
   if (t.content_type === "pdf") {
     // Uses the student's own session: the storage policy checks they can see this tutorial.
     const supabase = await createServerSupabaseClient();

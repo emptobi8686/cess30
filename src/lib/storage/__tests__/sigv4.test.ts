@@ -55,3 +55,13 @@ describe("r2Config", () => {
     assert.equal(r2Origin({}), null);
   });
 });
+
+describe("presignUrl extra query", () => {
+  it("signs extra parameters in sorted order", () => {
+    const base = { method: "GET" as const, host: "h.example", path: "/b/x.pdf", region: "auto", accessKeyId: "k", secretAccessKey: "s", expiresIn: 60, now: new Date("2026-01-01T00:00:00Z") };
+    const plain = presignUrl(base);
+    const download = presignUrl({ ...base, query: { "response-content-disposition": 'attachment; filename="notes.pdf"' } });
+    assert.match(download, /&response-content-disposition=attachment%3B%20filename%3D%22notes.pdf%22&X-Amz-Signature=/);
+    assert.notEqual(plain.split("X-Amz-Signature=")[1], download.split("X-Amz-Signature=")[1], "the parameter is covered by the signature");
+  });
+});

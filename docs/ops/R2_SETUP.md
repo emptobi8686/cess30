@@ -1,16 +1,21 @@
-# Tutorial videos: Cloudflare R2 setup
+# Tutorial files: Cloudflare R2 setup
 
-Uploaded tutorial videos (MP4) are stored in Cloudflare R2. Until the four variables below exist,
-"Upload a video" is shown as unavailable in Tutor Studio. PDFs (Supabase Storage) and video
-links work without R2.
+Once the four variables below exist, every new tutorial upload (MP4 videos and PDFs) is stored in
+Cloudflare R2. Downloads from R2 are free, so students reading and watching do not use the
+Supabase plan's monthly bandwidth (about 5 GB on the free plan, shared with the whole site).
+
+Before R2 is set up, "Upload a video" shows as unavailable and PDFs go to the private Supabase
+bucket `tutorial-files`. Each file records where it is stored, so PDFs uploaded before R2 keep
+working afterwards; to move one to R2, withdraw it, move it back to drafts, upload the file again
+and publish. Video links work either way.
 
 ## What R2 does and does not do
 
-- It stores the MP4 exactly as the tutor uploaded it and delivers it to students.
+- It stores each file exactly as the tutor uploaded it and delivers it to students.
 - It does **not** transcode. There is one quality, not several. Ask tutors to export 720p MP4
   (H.264 video, AAC audio) so it plays well on mobile data.
 - Access is through **signed URLs** made on the server: an upload URL valid for 15 minutes and a
-  playback URL valid for 4 hours. Anyone holding a signed URL can use it until it expires; it is
+  viewing URL valid for 1 hour (PDFs) or 4 hours (videos). Anyone holding a signed URL can use it until it expires; it is
   not single-use. The bucket itself stays private.
 
 ## Steps (Cloudflare dashboard)
@@ -56,4 +61,5 @@ time from `R2_ACCOUNT_ID`, so a new deployment is required after adding the vari
 1. Sign in as a tutor → Tutorials → Add material → Upload a video. The option is now enabled.
 2. Upload a short MP4: the progress bar runs, then "Uploaded and checked".
 3. Publish, then open it as a student at that level: it plays in the page, and reopening resumes.
+4. Do the same with a PDF: it opens in the in-app reader, pages turn, and Download saves it.
 4. If the upload fails with "The upload was interrupted", check the CORS origin first.

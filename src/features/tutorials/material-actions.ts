@@ -5,10 +5,11 @@
  *
  * The flow, and why it is split in three:
  *   1. createMaterialAction   saves the details as a draft (no file yet).
- *   2. startUploadAction      says where the file goes. PDFs: the browser uploads to Supabase
- *                             Storage with the tutor's own session (the storage policy checks
- *                             they manage this tutorial). Videos: the server signs one PUT to R2,
- *                             valid for 15 minutes, so the secret key never reaches the browser.
+ *   2. startUploadAction      says where the file goes. With R2 set up, every file goes there:
+ *                             the server signs one PUT, valid for 15 minutes, so the secret key
+ *                             never reaches the browser (and downloads from R2 are free). Without
+ *                             R2, PDFs go to Supabase Storage with the tutor's own session (the
+ *                             storage policy checks they manage this tutorial).
  *   3. finishUploadAction     reads the stored bytes back on the server, checks they really are a
  *                             PDF or MP4 within the size limit, and only then records the file.
  * Files go straight from the browser to storage, never through our server, so large videos do
@@ -138,14 +139,15 @@ export async function updateMaterialAction(_previous: ActionState, formData: For
   }
 }
 
-type Managed = { id: string; content_type: string; status: string; storage_path: string | null; upload_status: string };
+type Provider = "supabase" | "r2";
+type Managed = { id: string; content_type: string; status: string; storage_provider: Provider | null; storage_path: string | null; upload_status: string };
 
 /** The tutorial, if the signed-in person manages it and it can take a new file. */
 async function managedForUpload(id: string, kind: UploadKind): Promise<{ ok: true; row: Managed } | { ok: false; error: string }> {
   if (!UUID.test(id)) return { ok: false, error: "Material not found." };
   const supabase = await createServerSupabaseClient();
   const [{ data: row }, { data: canManage }] = await Promise.all([
-    supabase.from("tutorials").select("id, content_type, status, storage_path, upload_status").eq("id", id).maybeSingle(),
+    supabase.from("tutorials").select("id, content_type, status, storage_provider, storage_path, upload_status").eq("id", id).maybeSingle(),
     supabase.rpc("can_manage_tutorial", { p_id: id }),
   ]);
   if (!row || canManage !== true) return { ok: false, error: "Material not found." };
@@ -160,7 +162,7 @@ export async function startUploadAction(
   id: string,
   kind: UploadKind,
   file: { type: string; size: number; name: string }
-): Promise<ActionResult<{ path: string; uploadUrl: string | null }>> {
+): Promise<ActionResult<{ path: string; provider: Provider; uploadUrl: string | null }>> {
   try {
     await requireTutorialAuthor();
     const check = checkMaterialFile(kind, file);
@@ -168,12 +170,15 @@ export async function startUploadAction(
     const managed = await managedForUpload(id, kind);
     if (!managed.ok) return managed;
     const path = planMaterialPath(id, kind);
-    if (kind === "pdf") return { ok: true, data: { path, uploadUrl: null } };
     const config = r2Config();
-    if (!config) return { ok: false, error: "Video uploads are not set up yet." };
-    // content-type is part of the signature, so the browser must upload exactly video/mp4.
-    const uploadUrl = r2SignedUrl(config, { method: "PUT", key: path, expiresIn: UPLOAD_URL_TTL_SECONDS, contentType: "video/mp4" });
-    return { ok: true, data: { path, uploadUrl } };
+    if (!config) {
+      if (kind === "pdf") return { ok: true, data: { path, provider: "supabase", uploadUrl: null } };
+      return { ok: false, error: "Video uploads are not set up yet." };
+    }
+    // content-type is part of the signature, so the browser must upload exactly that type.
+    const contentType = kind === "pdf" ? "application/pdf" : "video/mp4";
+    const uploadUrl = r2SignedUrl(config, { method: "PUT", key: path, expiresIn: UPLOAD_URL_TTL_SECONDS, contentType });
+    return { ok: true, data: { path, provider: "r2", uploadUrl } };
   } catch (error) {
     return { ok: false, error: accessErrorMessage(error, "The upload could not start.") };
   }
@@ -181,7 +186,7 @@ export async function startUploadAction(
 
 type Inspected = { ok: true; size: number } | { ok: false; error: string };
 
-async function inspectPdf(path: string): Promise<Inspected> {
+async function inspectSupabasePdf(path: string): Promise<Inspected> {
   const admin = createAdminSupabaseClient();
   const { data } = await admin.storage.from(MATERIAL_BUCKET).createSignedUrl(path, 60);
   if (!data?.signedUrl) return { ok: false, error: "The upload did not arrive. Try again." };
@@ -195,19 +200,23 @@ async function inspectPdf(path: string): Promise<Inspected> {
   return { ok: true, size: total };
 }
 
-async function inspectVideo(path: string): Promise<Inspected> {
+async function inspectR2(kind: UploadKind, path: string): Promise<Inspected> {
   const config = r2Config();
-  if (!config) return { ok: false, error: "Video uploads are not set up yet." };
+  if (!config) return { ok: false, error: "File storage is not set up yet." };
   const head = await r2Head(config, path);
   if (!head) return { ok: false, error: "The upload did not arrive. Try again." };
-  if (head.size <= 0 || head.size > VIDEO_MAX_BYTES) return { ok: false, error: "Videos can be up to 1 GB." };
-  if (!looksLikeMp4(await r2ReadHead(config, path, 12))) return { ok: false, error: "That file is not an MP4 video." };
+  const max = kind === "pdf" ? PDF_MAX_BYTES : VIDEO_MAX_BYTES;
+  if (head.size <= 0 || head.size > max) return { ok: false, error: kind === "pdf" ? "PDFs can be up to 50 MB." : "Videos can be up to 1 GB." };
+  const bytes = await r2ReadHead(config, path, 16);
+  if (kind === "pdf" ? !looksLikePdf(bytes) : !looksLikeMp4(bytes)) {
+    return { ok: false, error: kind === "pdf" ? "That file is not a PDF." : "That file is not an MP4 video." };
+  }
   return { ok: true, size: head.size };
 }
 
-async function deleteObject(kind: UploadKind, path: string) {
+async function deleteObject(provider: Provider, path: string) {
   try {
-    if (kind === "pdf") {
+    if (provider === "supabase") {
       await createAdminSupabaseClient().storage.from(MATERIAL_BUCKET).remove([path]);
     } else {
       const config = r2Config();
@@ -226,6 +235,7 @@ export async function finishUploadAction(
   id: string,
   kind: UploadKind,
   path: string,
+  provider: Provider,
   facts: { pageCount?: number | null; durationSeconds?: number | null }
 ): Promise<ActionResult> {
   try {
@@ -233,11 +243,14 @@ export async function finishUploadAction(
     const managed = await managedForUpload(id, kind);
     if (!managed.ok) return managed;
     if (!isMaterialPath(id, kind, path)) return { ok: false, error: "Upload not recognised. Try again." };
+    // Videos only ever go to R2; a PDF goes to Supabase only while R2 is not set up.
+    if (provider !== "r2" && provider !== "supabase") return { ok: false, error: "Upload not recognised. Try again." };
+    if (kind === "video_file" && provider !== "r2") return { ok: false, error: "Upload not recognised. Try again." };
 
-    const inspected = kind === "pdf" ? await inspectPdf(path) : await inspectVideo(path);
+    const inspected = provider === "r2" ? await inspectR2(kind, path) : await inspectSupabasePdf(path);
     const admin = createAdminSupabaseClient();
     if (!inspected.ok) {
-      await deleteObject(kind, path);
+      await deleteObject(provider, path);
       // Keep a working file if this was a replacement; otherwise show the failure so the tutor can retry.
       if (!managed.row.storage_path) {
         await admin.from("tutorials").update({ upload_status: "failed", upload_error: inspected.error }).eq("id", id);
@@ -250,7 +263,7 @@ export async function finishUploadAction(
     const duration = kind === "video_file" && Number.isFinite(facts.durationSeconds) && facts.durationSeconds! > 0 && facts.durationSeconds! < 24 * 3600
       ? Math.round(facts.durationSeconds!) : null;
     const { error } = await admin.from("tutorials").update({
-      storage_provider: kind === "pdf" ? "supabase" : "r2",
+      storage_provider: provider,
       storage_path: path,
       file_mime: kind === "pdf" ? "application/pdf" : "video/mp4",
       file_size_bytes: inspected.size,
@@ -261,10 +274,12 @@ export async function finishUploadAction(
     }).eq("id", id).neq("status", "published");
     if (error) {
       logServerError("tutorials.material.finish", error);
-      await deleteObject(kind, path);
+      await deleteObject(provider, path);
       return { ok: false, error: "The file could not be saved. Try again." };
     }
-    if (managed.row.storage_path && managed.row.storage_path !== path) await deleteObject(kind, managed.row.storage_path);
+    if (managed.row.storage_path && managed.row.storage_path !== path) {
+      await deleteObject(managed.row.storage_provider ?? (kind === "pdf" ? "supabase" : "r2"), managed.row.storage_path);
+    }
     revalidate(id);
     return { ok: true, data: undefined };
   } catch (error) {

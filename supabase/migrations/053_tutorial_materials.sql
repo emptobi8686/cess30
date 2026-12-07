@@ -4,7 +4,10 @@
 -- uploaded material, kept in the same table so feeds, audiences, saves, progress, reports and
 -- notifications keep working unchanged:
 --   * video_file: an MP4 a tutor uploads to Cloudflare R2;
---   * pdf: lecture notes, past questions and other PDFs in the private 'tutorial-files' bucket.
+--   * pdf: lecture notes, past questions and other PDFs. Stored in Cloudflare R2 when it is set
+--     up (downloads from R2 are free, so student reading does not use the Supabase plan's
+--     bandwidth), otherwise in the private 'tutorial-files' bucket. storage_provider records
+--     which, so both can coexist.
 --
 -- Safety rules enforced here, not only in the app:
 --   * Only the server (service role), after checking the uploaded object, can record where a
@@ -14,8 +17,9 @@
 --     until the tutorial is published, and an uploaded material cannot be published until its
 --     upload is finished.
 --   * A published material's file cannot be swapped; withdraw it first.
---   * Students read PDFs through signed URLs that the storage policy only grants for the
---     current file of a tutorial they can already see.
+--   * Students read files through short-lived signed URLs. For the Supabase bucket the storage
+--     policy only grants them for the current file of a tutorial they can already see; for R2
+--     the server signs only after loading the tutorial through RLS.
 --   * Tutors hear when someone else takes their tutorial down or reviews it.
 -- Production held no tutorials when this was written.
 
@@ -65,7 +69,7 @@ alter table public.tutorials add constraint tutorials_material_shape check (
      and coalesce(storage_provider, 'r2') = 'r2' and coalesce(file_mime, 'video/mp4') = 'video/mp4'
      and coalesce(storage_path, '.mp4') like '%.mp4' and upload_status <> 'none')
   or (content_type = 'pdf' and external_url is null and provider is null and material_kind is not null
-     and coalesce(storage_provider, 'supabase') = 'supabase' and coalesce(file_mime, 'application/pdf') = 'application/pdf'
+     and coalesce(storage_provider, 'supabase') in ('supabase', 'r2') and coalesce(file_mime, 'application/pdf') = 'application/pdf'
      and coalesce(storage_path, '.pdf') like '%.pdf' and upload_status <> 'none')
 );
 
