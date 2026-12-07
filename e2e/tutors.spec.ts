@@ -106,8 +106,12 @@ test.describe("Tutor Studio uploads", () => {
     // A level-200 student cannot open it.
     const other = await browser.newPage();
     await signIn(other, "placed@e2e.test");
-    const res = await other.goto(`/tutorials/${id}`);
-    expect(res?.status()).toBe(404);
+    // /tutorials streams (loading.tsx), so the status is already 200 when notFound() runs; Next
+    // replaces the page with the not-found view instead. Assert that the material stays hidden.
+    await other.goto(`/tutorials/${id}`);
+    await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(other.getByText("Beam deflection notes (e2e)")).toHaveCount(0);
+    await expect(other.getByRole("img", { name: /Page \d+ of/ })).toHaveCount(0);
   });
 });
 
