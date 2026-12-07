@@ -2,7 +2,7 @@
 
 Updated: 2026-12-06 (UTC)
 
-This handoff lets the next agent finish the BLUEPRINT transformation plan. W0–W6 are shipped to production. W7 and W8 have not been started.
+This handoff lets the next agent finish the BLUEPRINT transformation plan. W0–W7 are shipped to production. W8 is written and waiting for the owner's confirmation before it is applied.
 
 The user's standing instruction is **"complete the remaining phases and deploy after"**. For each workstream that means:
 
@@ -24,8 +24,8 @@ The user's standing instruction is **"complete the remaining phases and deploy a
 | W4 Tutors and Learn page | Shipped. Live deploy Ready; no runtime errors after release | `047_tutor_capability` applied | [#10](https://github.com/emptobi8686/cess30/pull/10), merged as `2f6aeaa` |
 | W5 Tutorial reviewers, problem reports, Workspace menu | Shipped. All CI green; live deploy Ready; no runtime errors after release | `048_reviewers_and_reports` applied | [#11](https://github.com/emptobi8686/cess30/pull/11), merged as `f6ac111` |
 | W6 Notifications matrix and scheduler health | Shipped. Master CI green; live deploy Ready; scheduler recording successful runs every minute | `049_notification_matrix` applied | [#12](https://github.com/emptobi8686/cess30/pull/12), merged as `1a4cc74` |
-| W7 Privacy and operations | Not started (problem reports already shipped in W5) | — | — |
-| W8 Library phase L2 (drop tables) | Not started. **Destructive** | — | — |
+| W7 Privacy and operations | Shipped. All CI green; production build started for `fe9aaf6` | `050_leaderboard_privacy`, `051_rls_initplan` applied | [#13](https://github.com/emptobi8686/cess30/pull/13), merged as `fe9aaf6` |
+| W8 Library phase L2 (drop tables) | Written and tested locally (`052_retire_library`). **Destructive: waiting for the owner's go-ahead** | not applied | W8 pull request |
 
 **Fixed IDs:**
 - Supabase project: `keshrmnrobarrdkhyqjt`

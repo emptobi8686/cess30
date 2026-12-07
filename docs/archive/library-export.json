@@ -1,0 +1,11 @@
+{
+  "exported_at": "2026-12-06",
+  "source": "Supabase project keshrmnrobarrdkhyqjt, read-only SELECT before migration 052 (Library phase L2, decision 0005)",
+  "counts": { "library_resources": 1, "library_files": 0, "library_resource_audiences": 1, "library_bookmarks": 0, "library_reports": 0, "library_access_log": 0, "storage_objects_in_library_bucket": 0 },
+  "library_resources": [
+    {"id":"544f088a-a0d4-40b7-aa74-81dbdd3229fd","title":"Gfffff","description":"Needed red","resource_type":"course_notes","course_id":"f9e3443a-ee31-42a5-977a-c809df01ede5","offering_id":null,"level_code":"200","session_id":null,"semester_id":null,"status":"draft","current_file_id":null,"copyright_basis":"own_work","licence_note":null,"tags":[],"created_by":"7e2e7e7d-04ac-4e75-8d8b-8e4e84eab690","published_by":null,"published_at":null,"archived_at":null,"removed_at":null,"removal_reason":null,"created_at":"2026-11-25T18:20:34.359975+00:00","updated_at":"2026-11-25T18:20:34.359975+00:00"}
+  ],
+  "library_resource_audiences": [
+    {"id":"3df88538-6aa4-48eb-91dc-68b6c306834e","resource_id":"544f088a-a0d4-40b7-aa74-81dbdd3229fd","audience_kind":"level","department_id":null,"level_code":"200","course_id":null,"offering_id":null,"session_id":null,"semester_id":null,"created_by":"7e2e7e7d-04ac-4e75-8d8b-8e4e84eab690","created_at":"2026-11-25T18:20:34.517827+00:00"}
+  ]
+}

@@ -31,7 +31,8 @@ Paste the full Local/Remote table below, with date and operator name.
 | 2026-12-05 | Claude session (Supabase connector, owner-approved) | `040_tutorials` applied (recorded as `040`). |
 | 2026-12-05 → 06 | same | `044`–`049` applied through the connector, which recorded them under timestamp versions (`20261205211526_044_quest_resubmission` … `20261206185856_049_notification_matrix`). The names keep the repository number; `supabase migration list` shows these as remote-only timestamps, which is expected. |
 | 2026-12-06 | same | `049_notification_matrix` checks: 5 functions present, `scheduler_runs` has RLS, 3 new preference columns, lecture `version`/`changed_at` and trigger present. Scheduler recorded 149 successful runs, none failed, in the first 2.5 hours. |
-| 2026-12-06 | same | W7: `050_leaderboard_privacy` and `051_rls_initplan` (see the W7 pull request for the post-checks). |
+| 2026-12-07 | same | W7: `050_leaderboard_privacy` and `051_rls_initplan` applied (`20261207060916`, `20261207060931`). Checks: `profiles.leaderboard_display` present (default `initials`), `name_initials` and `set_leaderboard_display` present, 0 of 107 public policies use a bare `auth.uid()`. |
+| — | — | W8: `052_retire_library` **not applied**; needs the owner's explicit go-ahead (destructive). |
 
 ## Static evidence (recorded 2026-11-23)
 
