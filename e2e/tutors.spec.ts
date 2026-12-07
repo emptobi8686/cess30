@@ -118,7 +118,7 @@ test.describe("Learn page (W4)", () => {
   test("sections, topic filter and related tutorials", async ({ page }) => {
     await signIn(page, "placed@e2e.test");
     await page.goto("/tutorials");
-    await expect(page.getByRole("heading", { name: "Recently added" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Latest uploads" })).toBeVisible();
     await page.getByRole("region", { name: "Browse by topic" }).getByRole("link", { name: /Beams/ }).click();
     await expect(page).toHaveURL(/topic=Beams/);
     await expect(page.getByRole("heading", { name: "3 tutorials" })).toBeVisible();

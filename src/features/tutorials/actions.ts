@@ -116,18 +116,21 @@ export async function createTutorialAction(_previous: ActionState, formData: For
     const built = await buildRow(formData);
     if (!built.ok) return errorState(built.error);
     const supabase = await createServerSupabaseClient();
-    const { data, error } = await supabase.from("tutorials").insert({ ...built.row, status: "draft", created_by: user.userId }).select("id").single();
+    // The id is made here rather than read back: returning the new row would apply the select
+    // policy, whose check cannot yet see the row inside the inserting statement (tutors only).
+    const newId = crypto.randomUUID();
+    const { error } = await supabase.from("tutorials").insert({ ...built.row, id: newId, status: "draft", created_by: user.userId });
     if (error) {
       logServerError("tutorials.create", error);
       return errorState(message(error, "The tutorial could not be created."));
     }
-    const audiences = await saveAudiences(data.id, formData.get("audiences"));
+    const audiences = await saveAudiences(newId, formData.get("audiences"));
     if (!audiences.ok) {
-      await supabase.from("tutorials").delete().eq("id", data.id);
+      await supabase.from("tutorials").delete().eq("id", newId);
       return errorState(audiences.error);
     }
-    id = data.id;
-    revalidateTutorials(data.id);
+    id = newId;
+    revalidateTutorials(newId);
   } catch (error) {
     return errorState(accessErrorMessage(error, "The tutorial could not be created."));
   }

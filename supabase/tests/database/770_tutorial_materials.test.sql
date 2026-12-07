@@ -2,7 +2,7 @@
 -- gate, file access, tutor notifications and the rollback.
 begin;
 \ir _helpers.psql
-select plan(35);
+select plan(36);
 
 select tests.create_user('tm-admin@test.local', '{"full_name":"Admin","matric_number":"977000001"}') as adm \gset
 select tests.create_user('tm-tutor@test.local', '{"full_name":"Tutor One","matric_number":"977000002"}') as tut \gset
@@ -40,6 +40,11 @@ select is((select upload_status || '/' || coalesce(storage_path, 'null') from pu
 insert into public.tutorials (id, title, topic, level_code, source_type, content_type, created_by)
 values ('00000000-0000-0000-0000-00000000b770', 'Shear video', 'Beams', '200', 'tutor_upload', 'video_file', :'tut');
 select is((select upload_status from public.tutorials where id = '00000000-0000-0000-0000-00000000b770'), 'pending', 'a new video upload starts pending');
+-- Why the app supplies the id: reading the new row back applies the select policy, whose
+-- can_manage_tutorial check cannot see the row inside the inserting statement.
+select throws_ok($$insert into public.tutorials (title, topic, level_code, source_type, content_type, material_kind, created_by)
+  values ('Returned', 'Beams', '200', 'tutor_upload', 'pdf', 'lecture_notes', auth.uid()) returning id$$,
+  '42501', null, 'a tutor insert that reads the row back is refused, so the app sends the id instead');
 select throws_ok($$insert into public.tutorials (title, topic, level_code, source_type, content_type, created_by)
   values ('Bad pdf', 'Beams', '200', 'tutor_upload', 'pdf', auth.uid())$$,
   '23514', null, 'a PDF needs a material kind');

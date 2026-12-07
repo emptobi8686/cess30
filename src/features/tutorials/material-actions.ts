@@ -75,7 +75,11 @@ export async function createMaterialAction(formData: FormData): Promise<ActionRe
     const d = parsed.data;
     if (d.content_type === "video_file" && !r2Config()) return { ok: false, error: "Video uploads are not set up yet. Upload a PDF or paste a video link." };
     const supabase = await createServerSupabaseClient();
-    const { data, error } = await supabase.from("tutorials").insert({
+    // The id is made here rather than read back: returning the new row would apply the select
+    // policy, whose check cannot yet see the row inside the inserting statement (tutors only).
+    const id = crypto.randomUUID();
+    const { error } = await supabase.from("tutorials").insert({
+      id,
       title: d.title,
       description: d.description,
       topic: d.topic,
@@ -90,18 +94,18 @@ export async function createMaterialAction(formData: FormData): Promise<ActionRe
       embed_allowed: false,
       status: "draft",
       created_by: user.userId,
-    }).select("id").single();
-    if (error || !data) {
-      if (error) logServerError("tutorials.material.create", error);
+    });
+    if (error) {
+      logServerError("tutorials.material.create", error);
       return { ok: false, error: "The material could not be created." };
     }
-    const audiences = await saveAudiences(data.id, formData.get("audiences"));
+    const audiences = await saveAudiences(id, formData.get("audiences"));
     if (!audiences.ok) {
-      await supabase.from("tutorials").delete().eq("id", data.id);
+      await supabase.from("tutorials").delete().eq("id", id);
       return { ok: false, error: audiences.error };
     }
-    revalidate(data.id);
-    return { ok: true, data: { id: data.id } };
+    revalidate(id);
+    return { ok: true, data: { id } };
   } catch (error) {
     return { ok: false, error: accessErrorMessage(error, "The material could not be created.") };
   }
