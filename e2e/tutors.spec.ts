@@ -85,7 +85,7 @@ test.describe("Tutor Studio uploads", () => {
     await expect(tutor.getByText("Lecture notes · 3 pages")).toBeVisible();
 
     await tutor.getByRole("button", { name: "Publish", exact: true }).click();
-    await expect(tutor.getByText("Published.", { exact: false })).toBeVisible();
+    await expect(tutor.getByRole("status").filter({ hasText: "Published." })).toBeVisible();
     const url = tutor.url();
     const id = /\/admin\/tutorials\/([0-9a-f-]{36})/.exec(url)?.[1];
     expect(id).toBeTruthy();
@@ -121,7 +121,7 @@ test.describe("Learn page (W4)", () => {
     await expect(page.getByRole("heading", { name: "Latest uploads" })).toBeVisible();
     await page.getByRole("region", { name: "Browse by topic" }).getByRole("link", { name: /Beams/ }).click();
     await expect(page).toHaveURL(/topic=Beams/);
-    await expect(page.getByRole("heading", { name: "3 tutorials" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "3 results" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Clear" })).toBeVisible();
 
     await page.goto("/tutorials/00000000-0000-0000-0000-0000000e2e12");

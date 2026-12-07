@@ -55,6 +55,8 @@ export function TutorialStatusControls({
         {status === "archived" ? <Simple id={id} label="Move back to drafts" action={moveToDraftAction} variant="outline" /> : null}
         {canSelfPublish && reviewStatus !== "approved" ? <Simple id={id} label="Publish" action={selfPublishTutorialAction} /> : null}
       </div>
+      {/* Publishing re-renders this as published, which unmounts the Publish form and its message. */}
+      {status === "published" ? <p role="status" className="text-sm text-primary">Published. Students in the audience can see it.</p> : null}
       {canSelfPublish ? (
         <p className="text-xs text-muted-foreground">You publish directly to your own level: students in the audience see it straight away and get a notification.</p>
       ) : status === "archived" ? (
