@@ -1,0 +1,235 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AudiencePicker } from "@/components/shared/audience-picker";
+import { FormStatus } from "@/components/shared/form-status";
+import { useStaffAccess, useTutorialLevels } from "@/components/shared/staff-access";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { toAudienceInputs } from "@/features/audiences/schema";
+import { createMaterialAction, updateMaterialAction } from "@/features/tutorials/material-actions";
+import { checkMaterialFile, type UploadKind } from "@/features/tutorials/material-file";
+import { formatBytes, MATERIAL_KIND_LABELS, type MaterialKind } from "@/features/tutorials/materials";
+import type { TutorialRow } from "@/features/tutorials/queries";
+import { IDLE_ACTION_STATE } from "@/lib/action-state";
+import { previewPdf, uploadMaterialFile, type FileFacts } from "./upload-client";
+
+const SELECT = "h-9 w-full rounded-lg border border-input bg-background px-2 text-sm";
+
+type Picked = { file: File; facts: FileFacts } | null;
+
+/** File input with a local preview: first page and page count for PDFs, the video itself for MP4s. */
+export function FilePicker({ kind, onPick, disabled }: { kind: UploadKind; onPick: (picked: Picked) => void; disabled?: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [picked, setPicked] = useState<Picked>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  useEffect(() => () => { if (videoUrl) URL.revokeObjectURL(videoUrl); }, [videoUrl]);
+
+  const choose = async (file: File | undefined) => {
+    setError(null);
+    setPicked(null);
+    onPick(null);
+    if (videoUrl) { URL.revokeObjectURL(videoUrl); setVideoUrl(null); }
+    if (!file) return;
+    const check = checkMaterialFile(kind, file);
+    if (!check.ok) { setError(check.error); return; }
+    if (kind === "pdf") {
+      setChecking(true);
+      const pageCount = await previewPdf(file, canvas.current);
+      setChecking(false);
+      if (pageCount === null) { setError("This PDF could not be read. It may be damaged or password-protected."); return; }
+      const next = { file, facts: { pageCount, durationSeconds: null } };
+      setPicked(next);
+      onPick(next);
+    } else {
+      setVideoUrl(URL.createObjectURL(file));
+      const next = { file, facts: { pageCount: null, durationSeconds: null } };
+      setPicked(next);
+      onPick(next);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <Input type="file" accept={kind === "pdf" ? "application/pdf,.pdf" : "video/mp4,.mp4"} disabled={disabled}
+        aria-label={kind === "pdf" ? "PDF file" : "MP4 video file"} onChange={(e) => void choose(e.target.files?.[0])} />
+      <p className="text-xs text-muted-foreground">
+        {kind === "pdf" ? "PDF, up to 50 MB." : "MP4, up to 1 GB. Students get exactly this file, so export it at a size that plays well on mobile data (720p is usually enough)."}
+      </p>
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {checking ? <p className="text-sm text-muted-foreground">Reading the PDF…</p> : null}
+      <canvas ref={canvas} className={kind === "pdf" && picked ? "rounded border bg-white" : "hidden"} aria-label="First page preview" role="img" />
+      {kind === "pdf" && picked ? (
+        <p className="text-xs text-muted-foreground">{picked.facts.pageCount} pages · {formatBytes(picked.file.size)}</p>
+      ) : null}
+      {videoUrl ? (
+        <video src={videoUrl} controls playsInline preload="metadata" className="aspect-video w-full max-w-md rounded border bg-black"
+          onLoadedMetadata={(e) => {
+            const duration = e.currentTarget.duration;
+            if (picked && Number.isFinite(duration)) {
+              const next = { file: picked.file, facts: { pageCount: null, durationSeconds: duration } };
+              setPicked(next);
+              onPick(next);
+            }
+          }}
+          onError={() => setError("This video cannot be played in the browser. Export it as MP4 (H.264 video, AAC audio) and try again.")} />
+      ) : null}
+    </div>
+  );
+}
+
+function Progress({ value, label }: { value: number; label: string }) {
+  const percent = Math.round(value * 100);
+  return (
+    <div className="space-y-1">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="text-xs text-muted-foreground" aria-live="polite">{percent < 100 ? `${label}: ${percent}%` : "Checking the file…"}</p>
+    </div>
+  );
+}
+
+function DetailsFields({ kind, tutorial, courses }: { kind: UploadKind; tutorial?: TutorialRow; courses: Array<{ id: string; label: string; level: string }> }) {
+  const { isAdmin } = useStaffAccess();
+  const levels = useTutorialLevels();
+  return (
+    <>
+      <input type="hidden" name="content_type" value={kind} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="mf-title">Title</Label>
+          <Input id="mf-title" name="title" required minLength={3} maxLength={160} defaultValue={tutorial?.title ?? ""} />
+        </div>
+        {kind === "pdf" ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="mf-kind">Kind of PDF</Label>
+            <select id="mf-kind" name="material_kind" required defaultValue={tutorial?.material_kind ?? "lecture_notes"} className={SELECT}>
+              {(Object.keys(MATERIAL_KIND_LABELS) as MaterialKind[]).map((k) => <option key={k} value={k}>{k === "other" ? "Other" : MATERIAL_KIND_LABELS[k]}</option>)}
+            </select>
+          </div>
+        ) : null}
+        <div className="space-y-1.5">
+          <Label htmlFor="mf-topic">Topic</Label>
+          <Input id="mf-topic" name="topic" required minLength={2} maxLength={80} defaultValue={tutorial?.topic ?? ""} placeholder="e.g. Beams" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="mf-course">Course (optional)</Label>
+          <select id="mf-course" name="course_id" defaultValue={tutorial?.course_id ?? ""} className={SELECT}>
+            <option value="">None</option>
+            {courses.filter((c) => levels.includes(c.level)).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="mf-level">Level</Label>
+          <select id="mf-level" name="level_code" defaultValue={tutorial?.level_code ?? levels[0] ?? ""} className={SELECT}>
+            {isAdmin ? <option value="">Any</option> : null}
+            {levels.map((l) => <option key={l} value={l}>Level {l}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="mf-description">Description (optional)</Label>
+        <Textarea id="mf-description" name="description" maxLength={2000} defaultValue={tutorial?.description ?? ""} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="mf-objectives">What students will learn (optional, one per line, up to 8)</Label>
+        <Textarea id="mf-objectives" name="learning_objectives" defaultValue={tutorial?.learning_objectives.join("\n") ?? ""} />
+      </div>
+      {kind === "pdf" ? (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="allow_download" defaultChecked={tutorial?.allow_download ?? true} className="h-4 w-4" />
+          Students may download this PDF
+        </label>
+      ) : null}
+      <AudiencePicker name="audiences" id="mf-audience" levels={levels} defaultValue={toAudienceInputs(tutorial?.tutorial_audiences)} />
+    </>
+  );
+}
+
+/** New upload: details and file together. Saves a draft first, so a failed upload can be retried. */
+export function NewMaterialForm({ kind, courses }: { kind: UploadKind; courses: Array<{ id: string; label: string; level: string }> }) {
+  const router = useRouter();
+  const [picked, setPicked] = useState<Picked>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (formData: FormData) => {
+    if (!picked) { setError(kind === "pdf" ? "Choose the PDF to upload." : "Choose the video to upload."); return; }
+    setBusy(true);
+    setError(null);
+    const created = await createMaterialAction(formData);
+    if (!created.ok) { setError(created.error); setBusy(false); return; }
+    const uploaded = await uploadMaterialFile(created.data.id, kind, picked.file, picked.facts, setProgress);
+    // The draft exists either way; on failure its page offers "Try again".
+    router.push(`/admin/tutorials/${created.data.id}?${uploaded.ok ? "uploaded=1" : "upload=failed"}`);
+  };
+
+  return (
+    <form action={submit} className="space-y-4">
+      <div className="space-y-1.5">
+        <Label>{kind === "pdf" ? "PDF" : "Video"}</Label>
+        <FilePicker kind={kind} onPick={setPicked} disabled={busy} />
+      </div>
+      <DetailsFields kind={kind} courses={courses} />
+      {progress !== null ? <Progress value={progress} label="Uploading" /> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <Button type="submit" disabled={busy}>{busy ? "Uploading…" : "Upload as draft"}</Button>
+      <p className="text-xs text-muted-foreground">It stays a draft until you publish it. Keep this page open until the upload finishes.</p>
+    </form>
+  );
+}
+
+export function EditMaterialForm({ tutorial, courses }: { tutorial: TutorialRow; courses: Array<{ id: string; label: string; level: string }> }) {
+  const [state, action, pending] = useActionState(updateMaterialAction, IDLE_ACTION_STATE);
+  const kind: UploadKind = tutorial.content_type === "pdf" ? "pdf" : "video_file";
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="tutorialId" value={tutorial.id} />
+      <DetailsFields kind={kind} tutorial={tutorial} courses={courses} />
+      <Button type="submit" disabled={pending}>Save details</Button>
+      <FormStatus state={state} />
+    </form>
+  );
+}
+
+/** Retry a failed upload, or replace the file of an unpublished material. */
+export function ReplaceFile({ tutorial, failed }: { tutorial: TutorialRow; failed: boolean }) {
+  const router = useRouter();
+  const kind: UploadKind = tutorial.content_type === "pdf" ? "pdf" : "video_file";
+  const [picked, setPicked] = useState<Picked>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const upload = async () => {
+    if (!picked) return;
+    setBusy(true);
+    setError(null);
+    setDone(false);
+    const result = await uploadMaterialFile(tutorial.id, kind, picked.file, picked.facts, setProgress);
+    setBusy(false);
+    setProgress(null);
+    if (result.ok) { setDone(true); router.refresh(); } else setError(result.error);
+  };
+
+  return (
+    <div className="space-y-3">
+      <FilePicker kind={kind} onPick={setPicked} disabled={busy} />
+      {progress !== null ? <Progress value={progress} label="Uploading" /> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {done ? <p role="status" className="text-sm text-primary">File uploaded and checked.</p> : null}
+      <Button type="button" disabled={!picked || busy} onClick={() => void upload()}>
+        {busy ? "Uploading…" : failed || !tutorial.storage_path ? "Try again" : "Replace file"}
+      </Button>
+    </div>
+  );
+}

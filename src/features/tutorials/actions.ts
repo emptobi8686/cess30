@@ -25,6 +25,7 @@ const SAFE = [
   "You can only publish to your own level.",
   "AI-generated tutorials always need an independent review.",
   "Only drafts and tutorials in review can be published.",
+  "Finish uploading the file before publishing.",
 ];
 const message = (error: { message?: string } | null, fallback: string) =>
   error?.message && SAFE.includes(error.message) ? error.message : fallback;
@@ -115,18 +116,21 @@ export async function createTutorialAction(_previous: ActionState, formData: For
     const built = await buildRow(formData);
     if (!built.ok) return errorState(built.error);
     const supabase = await createServerSupabaseClient();
-    const { data, error } = await supabase.from("tutorials").insert({ ...built.row, status: "draft", created_by: user.userId }).select("id").single();
+    // The id is made here rather than read back: returning the new row would apply the select
+    // policy, whose check cannot yet see the row inside the inserting statement (tutors only).
+    const newId = crypto.randomUUID();
+    const { error } = await supabase.from("tutorials").insert({ ...built.row, id: newId, status: "draft", created_by: user.userId });
     if (error) {
       logServerError("tutorials.create", error);
       return errorState(message(error, "The tutorial could not be created."));
     }
-    const audiences = await saveAudiences(data.id, formData.get("audiences"));
+    const audiences = await saveAudiences(newId, formData.get("audiences"));
     if (!audiences.ok) {
-      await supabase.from("tutorials").delete().eq("id", data.id);
+      await supabase.from("tutorials").delete().eq("id", newId);
       return errorState(audiences.error);
     }
-    id = data.id;
-    revalidateTutorials(data.id);
+    id = newId;
+    revalidateTutorials(newId);
   } catch (error) {
     return errorState(accessErrorMessage(error, "The tutorial could not be created."));
   }
@@ -186,7 +190,10 @@ export async function publishTutorialAction(_p: ActionState, fd: FormData) {
   return setStatus(fd, { status: "published" }, "Published.", "The tutorial could not be published.");
 }
 export async function archiveTutorialAction(_p: ActionState, fd: FormData) {
-  return setStatus(fd, { status: "archived" }, "Archived. Hidden from students.", "The tutorial could not be archived.");
+  return setStatus(fd, { status: "archived" }, "Withdrawn. Hidden from students.", "The tutorial could not be withdrawn.");
+}
+export async function moveToDraftAction(_p: ActionState, fd: FormData) {
+  return setStatus(fd, { status: "draft" }, "Back in drafts.", "The tutorial could not be moved to drafts.");
 }
 export async function removeTutorialAction(_p: ActionState, fd: FormData) {
   const reason = String(fd.get("reason") ?? "").trim();

@@ -2,7 +2,7 @@
 
 Updated: 2026-12-06 (UTC)
 
-This handoff lets the next agent finish the BLUEPRINT transformation plan. W0–W8 are shipped to production. The only remaining item is optional: deleting the empty `library` storage bucket, with the owner's approval.
+This handoff lets the next agent finish the BLUEPRINT transformation plan. W0–W8 are shipped to production, and the empty `library` storage bucket has been deleted at the owner's request. Nothing in the plan remains.
 
 The user's standing instruction is **"complete the remaining phases and deploy after"**. For each workstream that means:
 
@@ -25,7 +25,7 @@ The user's standing instruction is **"complete the remaining phases and deploy a
 | W5 Tutorial reviewers, problem reports, Workspace menu | Shipped. All CI green; live deploy Ready; no runtime errors after release | `048_reviewers_and_reports` applied | [#11](https://github.com/emptobi8686/cess30/pull/11), merged as `f6ac111` |
 | W6 Notifications matrix and scheduler health | Shipped. Master CI green; live deploy Ready; scheduler recording successful runs every minute | `049_notification_matrix` applied | [#12](https://github.com/emptobi8686/cess30/pull/12), merged as `1a4cc74` |
 | W7 Privacy and operations | Shipped. All CI green; live deploy Ready; `/api/health` returns 200; no runtime errors | `050_leaderboard_privacy`, `051_rls_initplan` applied | [#13](https://github.com/emptobi8686/cess30/pull/13), merged as `fe9aaf6` |
-| W8 Library phase L2 (drop tables) | Shipped with the owner's explicit approval (2026-12-07). The empty `library` bucket is kept | `052_retire_library` applied | [#14](https://github.com/emptobi8686/cess30/pull/14) |
+| W8 Library phase L2 (drop tables) | Shipped with the owner's explicit approval (2026-12-07). The empty `library` bucket was deleted afterwards at the owner's request | `052_retire_library` applied | [#14](https://github.com/emptobi8686/cess30/pull/14) |
 
 **Fixed IDs:**
 - Supabase project: `keshrmnrobarrdkhyqjt`

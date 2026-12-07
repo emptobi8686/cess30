@@ -46,7 +46,7 @@ export default async function StaffPage(props: PageProps<"/admin/staff">) {
                         <p className="text-xs text-muted-foreground">
                           {CAPABILITY_LABELS[row.capability] ?? row.capability}
                           {row.level_code ? ` · Level ${row.level_code}` : ""}
-                          {row.capability === "tutor" ? (row.may_publish ? " · publishes without review" : " · reviewed before publishing") : ""}
+                          {row.capability === "tutor" ? (row.may_publish ? " · publishes directly" : " · needs review before publishing") : ""}
                           {row.expires_at ? ` · until ${formatTimestamp(row.expires_at, { day: "numeric", month: "short", year: "numeric" })}` : ""}
                           {" · "}<span data-testid="assignment-status">{status}</span>
                         </p>

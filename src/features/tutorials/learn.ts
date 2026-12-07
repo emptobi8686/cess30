@@ -2,6 +2,7 @@
  * The student Learn page: filters and sections built from tutorials the student can already
  * see (RLS and search_tutorials decide that). Pure, so it is unit-tested.
  */
+import { parseFeedType, type FeedType } from "./materials";
 
 export type LearnTutorial = {
   id: string;
@@ -19,6 +20,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   external_platform: "Approved sites",
   lecturer_recording: "Lecturer recordings",
   departmental: "Department",
+  tutor_upload: "Tutor uploads",
 };
 
 export type LearnFilters = {
@@ -27,6 +29,8 @@ export type LearnFilters = {
   courseId: string | null;
   topic: string | null;
   source: string | null;
+  /** Feed chip: All / Videos / Lecture notes / PDFs. Narrows every section, not a search by itself. */
+  type: FeedType;
   /** True when the student asked for anything beyond the default view. */
   active: boolean;
 };
@@ -47,14 +51,15 @@ export function parseLearnFilters(
   const topic = str("topic").slice(0, 80) || null;
   const sourceParam = str("source");
   const source = sourceParam in SOURCE_LABELS ? sourceParam : null;
+  const type = parseFeedType(params.type);
   const active = Boolean(q || courseId || topic || source || levelParam);
-  return { q, level, courseId, topic, source, active };
+  return { q, level, courseId, topic, source, type, active };
 }
 
 /** Query string for a filter link, dropping empty values. */
-export function learnHref(filters: Partial<Record<"q" | "level" | "course" | "topic" | "source", string | null>>): string {
+export function learnHref(filters: Partial<Record<"q" | "level" | "course" | "topic" | "source" | "type", string | null>>): string {
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+  for (const [key, value] of Object.entries(filters)) if (value && !(key === "type" && value === "all")) params.set(key, value);
   const query = params.toString();
   return query ? `/tutorials?${query}` : "/tutorials";
 }

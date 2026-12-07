@@ -6,8 +6,8 @@
 -- docs/archive/library-export.json before this runs.
 --
 -- Drops the six Library tables and their functions, and removes the Library branch from
--- replace_audiences. The 'library' storage bucket is NOT touched here; deleting it is a
--- separate, owner-approved step. The 'library_manager' capability name is left in place.
+-- replace_audiences. The 'library' storage bucket is not touched here: it was deleted
+-- separately through the storage guard on 2026-12-07, with the owner's approval. The 'library_manager' capability name is left in place.
 -- Rollback: supabase/rollback/052_retire_library_down.sql.
 
 -- 1. replace_audiences without the Library branch (from 047_tutor_capability.sql).

@@ -10,6 +10,9 @@ export type CspOptions = {
   extraFrameSrc?: string[];
   extraScriptSrc?: string[];
   extraImgSrc?: string[];
+  /** Hosts the browser may play audio/video from and send uploads to (Cloudflare R2). */
+  extraMediaSrc?: string[];
+  extraConnectSrc?: string[];
 };
 
 function origins(supabaseUrl: string | undefined): { http: string | null; ws: string | null } {
@@ -34,7 +37,9 @@ export function buildCsp(options: CspOptions): string {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", ...supabase, ...(options.extraImgSrc ?? [])],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...supabase, ...(ws ? [ws] : []), ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...supabase, ...(ws ? [ws] : []), ...(dev ? ["ws:"] : []), ...(options.extraConnectSrc ?? [])],
+    // blob: lets a tutor preview the video they picked before it uploads.
+    "media-src": ["'self'", "blob:", ...(options.extraMediaSrc ?? [])],
     "frame-src": options.extraFrameSrc?.length ? options.extraFrameSrc : ["'none'"],
     "worker-src": ["'self'"],
     "manifest-src": ["'self'"],
@@ -49,7 +54,13 @@ export function buildCsp(options: CspOptions): string {
     .join("; ");
 }
 
-export function securityHeaders(options: { supabaseUrl: string | undefined; production: boolean }) {
+export function securityHeaders(options: {
+  supabaseUrl: string | undefined;
+  production: boolean;
+  /** Cloudflare R2 origin for tutorial videos, or null while R2 is not configured. */
+  r2Origin?: string | null;
+}) {
+  const r2 = options.r2Origin ? [options.r2Origin] : [];
   const headers = [
     {
       key: "Content-Security-Policy",
@@ -60,6 +71,10 @@ export function securityHeaders(options: { supabaseUrl: string | undefined; prod
         // needed 'self' and Storage frames was retired (decision 0005).
         extraFrameSrc: ["https://www.youtube-nocookie.com", "https://player.vimeo.com"],
         extraImgSrc: ["https://i.ytimg.com"],
+        // Uploaded tutorial videos: the browser uploads to and plays from R2 directly
+        // through short-lived signed URLs, so only that one origin is added.
+        extraMediaSrc: r2,
+        extraConnectSrc: r2,
       }),
     },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

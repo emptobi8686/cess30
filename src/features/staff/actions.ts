@@ -32,7 +32,7 @@ export async function grantCapabilityAction(_previous: ActionState, formData: Fo
       );
     }
     const supabase = await createServerSupabaseClient();
-    const { error } = await supabase.rpc("grant_capability", {
+    const { data: assignmentId, error } = await supabase.rpc("grant_capability", {
       p_user: userId,
       p_cap: capability,
       p_level: LEVEL_SCOPED.includes(capability) ? levelCode : null,
@@ -45,6 +45,16 @@ export async function grantCapabilityAction(_previous: ActionState, formData: Fo
       logServerError("staff.grant", error);
       return errorState(staffRpcMessage(error, "The role could not be granted."));
     }
+    // Department decision: appointed tutors publish directly, with no reviewer. An administrator
+    // can still switch an individual tutor to review on the Staff page (logged with a reason).
+    let tutorPublishes = false;
+    if (capability === "tutor" && typeof assignmentId === "string") {
+      const { error: publishError } = await supabase.rpc("set_tutor_publishing", {
+        p_assignment: assignmentId, p_may_publish: true, p_reason: "Tutors publish directly (department default)",
+      });
+      if (publishError) logServerError("staff.grant.tutorPublishing", publishError);
+      else tutorPublishes = true;
+    }
     revalidateStaff();
     return successState(
       capability === "department_admin"
@@ -52,7 +62,9 @@ export async function grantCapabilityAction(_previous: ActionState, formData: Fo
         : capability === "calendar_editor"
           ? "Calendar editor appointed until the end of the session."
           : capability === "tutor"
-            ? `Tutor for level ${levelCode} appointed. Their tutorials are reviewed before students see them.`
+            ? tutorPublishes
+              ? `Tutor for level ${levelCode} appointed. They publish directly to level ${levelCode}.`
+              : `Tutor for level ${levelCode} appointed. Their uploads need review until you allow direct publishing below.`
             : capability === "tutorial_reviewer"
               ? `Tutorial reviewer for level ${levelCode} appointed. They review tutorials but cannot edit or publish them.`
               : `Course representative for level ${levelCode} appointed.`
@@ -115,7 +127,7 @@ export async function setTutorPublishingAction(_previous: ActionState, formData:
       return errorState(staffRpcMessage(error, "Publishing rights could not be changed."));
     }
     revalidateStaff();
-    return successState(mayPublish ? "Trusted to publish without review." : "Their tutorials need review again.");
+    return successState(mayPublish ? "Allowed to publish directly." : "Their tutorials need review again.");
   } catch (error) {
     return errorState(accessErrorMessage(error, "Publishing rights could not be changed."));
   }

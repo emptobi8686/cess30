@@ -13,6 +13,7 @@ import {
   resolveTutorialReportAction,
   reviewTutorialAction,
   selfPublishTutorialAction,
+  moveToDraftAction,
   submitForReviewAction,
 } from "@/features/tutorials/actions";
 import { IDLE_ACTION_STATE } from "@/lib/action-state";
@@ -50,11 +51,16 @@ export function TutorialStatusControls({
       <div className="flex flex-wrap gap-3">
         {status === "draft" ? <Simple id={id} label="Send for review" action={submitForReviewAction} variant="outline" /> : null}
         {status !== "published" && reviewStatus === "approved" ? <Simple id={id} label="Publish" action={publishTutorialAction} /> : null}
-        {status === "published" ? <Simple id={id} label="Archive" action={archiveTutorialAction} variant="outline" /> : null}
-        {canSelfPublish && reviewStatus !== "approved" ? <Simple id={id} label="Publish without review" action={selfPublishTutorialAction} /> : null}
+        {status === "published" ? <Simple id={id} label="Withdraw" action={archiveTutorialAction} variant="outline" /> : null}
+        {status === "archived" ? <Simple id={id} label="Move back to drafts" action={moveToDraftAction} variant="outline" /> : null}
+        {canSelfPublish && reviewStatus !== "approved" ? <Simple id={id} label="Publish" action={selfPublishTutorialAction} /> : null}
       </div>
+      {/* Publishing re-renders this as published, which unmounts the Publish form and its message. */}
+      {status === "published" ? <p role="status" className="text-sm text-primary">Published. Students in the audience can see it.</p> : null}
       {canSelfPublish ? (
-        <p className="text-xs text-muted-foreground">You are trusted to publish to your own level. Students see it straight away; it is recorded as published without review.</p>
+        <p className="text-xs text-muted-foreground">You publish directly to your own level: students in the audience see it straight away and get a notification.</p>
+      ) : status === "archived" ? (
+        <p className="text-xs text-muted-foreground">Withdrawn: students cannot see it. Move it back to drafts to edit, replace the file or publish again.</p>
       ) : null}
       {canRemove ? <form action={remove} className="space-y-2 rounded-lg border border-destructive/30 p-3">
         <input type="hidden" name="tutorialId" value={id} />

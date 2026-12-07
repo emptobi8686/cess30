@@ -8,6 +8,11 @@ import { canOfferSelfPublish, engagementLabel } from "@/features/tutorials/works
 import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
 import { formatTimestamp } from "@/lib/dates";
 import { TutorialForm } from "../_components/tutorial-form";
+import { EditMaterialForm, ReplaceFile } from "../_components/material-form";
+import { mediaFor } from "@/features/tutorials/media";
+import { cardMeta, materialLabel } from "@/features/tutorials/materials";
+import { PdfViewer } from "@/app/tutorials/_components/pdf-viewer";
+import { VideoPlayer } from "@/app/tutorials/_components/video-player";
 import { ReviewPanel, TutorialStatusControls } from "../_components/review-forms";
 
 export const dynamic = "force-dynamic";
@@ -27,18 +32,42 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
   const { tutorial: t, reviewerName, userId, canEdit } = detail;
   const isCreator = t.created_by === userId;
   const counts = engagementLabel(engagement.get(t.id));
+  const params = await props.searchParams;
+  const upload = t.content_type !== "video_link";
+  const media = upload ? await mediaFor(t) : null;
+  const canReplace = canEdit && upload && t.status !== "published" && t.status !== "removed";
   return (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
         <PageHeader eyebrow={`Admin · Tutorials · ${t.status.replace("_", " ")}`} title={t.title}
           description={`Review: ${t.review_status.replace("_", " ")}${reviewerName ? ` by ${reviewerName}` : ""}${t.reviewed_at ? ` on ${formatTimestamp(t.reviewed_at, { day: "numeric", month: "short", year: "numeric" })}` : ""}`} />
         <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
+          {upload ? (
+            <Card className="lg:col-span-2">
+              <CardHeader className="pb-3"><CardTitle className="text-base">File</CardTitle></CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {params.uploaded === "1" ? <p role="status" className="text-primary">Uploaded and checked. Review it below, then publish when ready.</p> : null}
+                {params.upload === "failed" || t.upload_status === "failed" ? (
+                  <p role="alert" className="text-destructive">
+                    The upload did not finish{t.upload_error ? `: ${t.upload_error}` : "."} Your details are saved as a draft; choose the file again to retry.
+                  </p>
+                ) : null}
+                {t.upload_status === "pending" && params.upload !== "failed" ? <p className="text-muted-foreground">No file yet. Upload it below.</p> : null}
+                {t.upload_status === "uploaded" ? <p className="text-muted-foreground">{[materialLabel(t), ...cardMeta(t)].join(" · ")}</p> : null}
+                {media?.kind === "pdf" ? <PdfViewer tutorialId={t.id} src={media.url} downloadUrl={media.downloadUrl} title={t.title} lastPage={null} trackProgress={false} /> : null}
+                {media?.kind === "video" ? <VideoPlayer tutorialId={t.id} src={media.url} title={t.title} lastPosition={null} trackProgress={false} /> : null}
+                {media?.kind === "unavailable" && t.upload_status === "uploaded" ? <p className="text-muted-foreground">{media.reason}</p> : null}
+                {canReplace ? <ReplaceFile tutorial={t} failed={t.upload_status === "failed" || params.upload === "failed"} /> : null}
+                {canEdit && upload && t.status === "published" ? <p className="text-muted-foreground">To replace the file, withdraw (archive) the material first, upload the new file, then publish again.</p> : null}
+              </CardContent>
+            </Card>
+          ) : null}
           <Card className="lg:col-span-2">
             <CardHeader className="pb-3"><CardTitle className="text-base">Details</CardTitle></CardHeader>
             <CardContent>
-              {canEdit ? <TutorialForm tutorial={t} courses={courses} /> : (
+              {canEdit ? (upload ? <EditMaterialForm tutorial={t} courses={courses} /> : <TutorialForm tutorial={t} courses={courses} />) : (
                 <dl className="space-y-3 text-sm">
-                  <div><dt className="font-medium">Video</dt><dd><a href={t.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{t.external_url}</a></dd></div>
+                  {t.external_url ? <div><dt className="font-medium">Video</dt><dd><a href={t.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{t.external_url}</a></dd></div> : null}
                   <div><dt className="font-medium">Topic</dt><dd>{t.topic}{t.level_code ? ` · Level ${t.level_code}` : ""}</dd></div>
                   {t.description ? <div><dt className="font-medium">Description</dt><dd className="whitespace-pre-line">{t.description}</dd></div> : null}
                   <div><dt className="font-medium">Learning objectives</dt><dd><ul className="list-disc pl-5">{t.learning_objectives.map((o) => <li key={o}>{o}</li>)}</ul></dd></div>
