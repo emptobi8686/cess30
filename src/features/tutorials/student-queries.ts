@@ -28,7 +28,7 @@ export async function getMyTutorialState(userId: string) {
   const supabase = await createServerSupabaseClient();
   const [{ data: saves }, { data: progress }, { data: playlists }] = await Promise.all([
     supabase.from("tutorial_saves").select("tutorial_id").eq("user_id", userId),
-    supabase.from("tutorial_progress").select("tutorial_id, status, percent_watched").eq("user_id", userId),
+    supabase.from("tutorial_progress").select("tutorial_id, status, percent_watched, last_position_seconds, last_page").eq("user_id", userId),
     supabase.from("tutorial_playlists").select("id, title, is_official, owner_id").eq("status", "active").order("is_official", { ascending: false }).order("title"),
   ]);
   return {

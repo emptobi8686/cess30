@@ -282,3 +282,24 @@ revoke all on function public.tutorials_notify_author() from public, anon, authe
 drop trigger if exists tutorials_notify_author on public.tutorials;
 create trigger tutorials_notify_author after update on public.tutorials
 for each row execute function public.tutorials_notify_author();
+
+-- 6. Tutor names on uploaded materials ---------------------------------------------------------
+-- Students cannot read other people's profiles. This returns only the full name of the tutor
+-- who uploaded a material, and only for materials the caller can already see. Video links keep
+-- their own creator_name field and are not covered.
+create or replace function public.tutorial_authors(p_ids uuid[])
+returns table (tutorial_id uuid, author_name text)
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select t.id, p.full_name
+  from public.tutorials t
+  join public.profiles p on p.id = t.created_by
+  where t.id = any ((coalesce(p_ids, '{}'::uuid[]))[1:100])
+    and t.source_type = 'tutor_upload'
+    and (public.can_view_tutorial(t.id) or public.can_manage_tutorial(t.id));
+$$;
+revoke all on function public.tutorial_authors(uuid[]) from public, anon;
+grant execute on function public.tutorial_authors(uuid[]) to authenticated;

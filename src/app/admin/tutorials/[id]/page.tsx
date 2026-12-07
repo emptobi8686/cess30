@@ -38,7 +38,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
             <CardContent>
               {canEdit ? <TutorialForm tutorial={t} courses={courses} /> : (
                 <dl className="space-y-3 text-sm">
-                  <div><dt className="font-medium">Video</dt><dd><a href={t.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{t.external_url}</a></dd></div>
+                  {t.external_url ? <div><dt className="font-medium">Video</dt><dd><a href={t.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{t.external_url}</a></dd></div> : null}
                   <div><dt className="font-medium">Topic</dt><dd>{t.topic}{t.level_code ? ` · Level ${t.level_code}` : ""}</dd></div>
                   {t.description ? <div><dt className="font-medium">Description</dt><dd className="whitespace-pre-line">{t.description}</dd></div> : null}
                   <div><dt className="font-medium">Learning objectives</dt><dd><ul className="list-disc pl-5">{t.learning_objectives.map((o) => <li key={o}>{o}</li>)}</ul></dd></div>

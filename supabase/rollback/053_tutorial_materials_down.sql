@@ -11,6 +11,7 @@ begin
 end;
 $$;
 
+drop function if exists public.tutorial_authors(uuid[]);
 drop trigger if exists tutorials_notify_author on public.tutorials;
 drop function if exists public.tutorials_notify_author();
 drop trigger if exists tutorials_upload_gate on public.tutorials;

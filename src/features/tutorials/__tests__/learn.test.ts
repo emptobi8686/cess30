@@ -15,8 +15,16 @@ function t(id: string, over: Partial<LearnTutorial> = {}): LearnTutorial {
 }
 
 describe("parseLearnFilters", () => {
+  it("reads the feed type chip without treating it as a search", () => {
+    const f = parseLearnFilters({ type: "notes" }, LEVELS, null);
+    assert.equal(f.type, "notes");
+    assert.equal(f.active, false);
+    assert.equal(parseLearnFilters({ type: "x" }, LEVELS, null).type, "all");
+    assert.equal(learnHref({ type: "all", topic: "Beams" }), "/tutorials?topic=Beams");
+    assert.equal(learnHref({ type: "pdfs" }), "/tutorials?type=pdfs");
+  });
   it("defaults to the student's level and no filters", () => {
-    assert.deepEqual(parseLearnFilters({}, LEVELS, "200"), { q: "", level: "200", courseId: null, topic: null, source: null, active: false });
+    assert.deepEqual(parseLearnFilters({}, LEVELS, "200"), { q: "", level: "200", courseId: null, topic: null, source: null, type: "all", active: false });
   });
   it("accepts known values and ignores unknown ones", () => {
     const f = parseLearnFilters({ q: " shear ", level: "300", course: C1, topic: "Beams", source: "youtube" }, LEVELS, "200");

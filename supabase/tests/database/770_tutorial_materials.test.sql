@@ -2,7 +2,7 @@
 -- gate, file access, tutor notifications and the rollback.
 begin;
 \ir _helpers.psql
-select plan(30);
+select plan(33);
 
 select tests.create_user('tm-admin@test.local', '{"full_name":"Admin","matric_number":"977000001"}') as adm \gset
 select tests.create_user('tm-tutor@test.local', '{"full_name":"Tutor One","matric_number":"977000002"}') as tut \gset
@@ -108,6 +108,17 @@ select ok(public.can_read_tutorial_file('00000000-0000-0000-0000-00000000a770/00
 select ok(not public.can_read_tutorial_file('00000000-0000-0000-0000-00000000a770/00000000-0000-0000-0000-000000000002.pdf'), 'but not an old or stray file next to it');
 select tests.authenticate_as(:'s300');
 select ok(not public.can_read_tutorial_file('00000000-0000-0000-0000-00000000a770/00000000-0000-0000-0000-000000000001.pdf'), 'a level 300 student cannot read it');
+
+-- Tutor names on uploaded materials ----------------------------------------------------------
+select tests.authenticate_as(:'s200');
+select is((select author_name from public.tutorial_authors(array['00000000-0000-0000-0000-00000000a770'::uuid])), 'Tutor One',
+  'a student sees who uploaded a material they can open');
+select tests.authenticate_as(:'s300');
+select is((select count(*)::int from public.tutorial_authors(array['00000000-0000-0000-0000-00000000a770'::uuid])), 0,
+  'but not for materials they cannot open');
+select tests.authenticate_as(:'s200');
+select is((select count(*)::int from public.tutorial_authors(array['00000000-0000-0000-0000-00000000b770'::uuid])), 0,
+  'nor for unpublished ones');
 
 -- PDF reading position ------------------------------------------------------------------------
 select tests.authenticate_as(:'s200');

@@ -14,9 +14,19 @@ export type TutorialRow = {
   course_id: string | null;
   level_code: string | null;
   source_type: string;
-  provider: "youtube" | "vimeo" | "other_allowlisted";
+  /** Null for uploaded videos and PDFs. */
+  provider: "youtube" | "vimeo" | "other_allowlisted" | null;
   provider_video_id: string | null;
-  external_url: string;
+  external_url: string | null;
+  content_type: "video_link" | "video_file" | "pdf";
+  material_kind: "lecture_notes" | "past_questions" | "reference" | "practice" | "other" | null;
+  storage_provider: "supabase" | "r2" | null;
+  storage_path: string | null;
+  file_size_bytes: number | null;
+  page_count: number | null;
+  upload_status: "none" | "pending" | "uploaded" | "failed";
+  upload_error: string | null;
+  allow_download: boolean;
   embed_allowed: boolean;
   creator_name: string | null;
   provider_name: string | null;
@@ -39,6 +49,7 @@ export type TutorialRow = {
 export const TUTORIAL_SELECT = `id, title, description, topic, course_id, level_code, source_type, provider, provider_video_id, external_url,
   embed_allowed, creator_name, provider_name, duration_seconds, learning_objectives, status, review_status, is_ai_generated, ai_tool,
   ai_disclosure, academic_reviewer_id, reviewed_at, review_notes, link_status, created_by, published_at,
+  content_type, material_kind, storage_provider, storage_path, file_size_bytes, page_count, upload_status, upload_error, allow_download,
   tutorial_audiences ( ${AUDIENCE_SELECT} )`;
 
 async function workspaceAccess(): Promise<AccessContext> {

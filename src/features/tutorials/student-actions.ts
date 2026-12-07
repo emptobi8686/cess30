@@ -69,6 +69,32 @@ export async function recordTutorialProgressAction(tutorialId: string, positionS
   return error ? { ok: false, error: "Your progress could not be saved." } : { ok: true, data: undefined };
 }
 
+/**
+ * PDF reading position: remembers the page the student is on, and counts pages read toward
+ * progress the same way as video (grows only; completed from 90%).
+ */
+export async function recordPdfPageAction(tutorialId: string, page: number, pageCount: number): Promise<ActionResult> {
+  const access = await guardStudentAction("full");
+  if (!access.ok) return access;
+  if (!UUID.test(tutorialId)) return { ok: false, error: "Tutorial not found." };
+  if (!Number.isInteger(page) || !Number.isInteger(pageCount) || pageCount < 1 || pageCount > 5000 || page < 1 || page > pageCount) {
+    return { ok: false, error: "That page does not exist." };
+  }
+  const supabase = await createServerSupabaseClient();
+  const { data: prev } = await supabase.from("tutorial_progress").select("percent_watched, status").eq("user_id", access.ctx.userId).eq("tutorial_id", tutorialId).maybeSingle();
+  const next = nextProgress(prev ? { percent: Number(prev.percent_watched), status: prev.status } : null, page, pageCount);
+  const { error } = await supabase.from("tutorial_progress").upsert({
+    user_id: access.ctx.userId,
+    tutorial_id: tutorialId,
+    status: next.status,
+    percent_watched: next.percent,
+    last_page: page,
+    completed_at: next.status === "completed" ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString(),
+  });
+  return error ? { ok: false, error: "Your place could not be saved." } : { ok: true, data: undefined };
+}
+
 export async function createPlaylistAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const access = await guardStudentAction("full");
   if (!access.ok) return errorState(access.error);

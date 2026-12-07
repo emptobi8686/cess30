@@ -75,3 +75,19 @@ describe("tutorial embeds (P9)", () => {
     assert.ok(directive(csp, "img-src").includes("https://i.ytimg.com"));
   });
 });
+
+describe("tutorial media (Cloudflare R2)", () => {
+  test("without R2 only the site and local previews may play media", () => {
+    const csp = securityHeaders({ supabaseUrl: "https://x.supabase.co", production: true })[0].value;
+    assert.equal(directive(csp, "media-src"), "media-src 'self' blob:");
+    assert.ok(!csp.includes("r2.cloudflarestorage.com"));
+  });
+
+  test("with R2 its single origin is added for playback and uploads", () => {
+    const origin = "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com";
+    const csp = securityHeaders({ supabaseUrl: "https://x.supabase.co", production: true, r2Origin: origin })[0].value;
+    assert.equal(directive(csp, "media-src"), `media-src 'self' blob: ${origin}`);
+    assert.ok(directive(csp, "connect-src").endsWith(origin));
+    assert.ok(!directive(csp, "frame-src").includes(origin));
+  });
+});
