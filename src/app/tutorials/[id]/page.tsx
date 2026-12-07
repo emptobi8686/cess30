@@ -13,6 +13,7 @@ import { cardMeta, materialLabel } from "@/features/tutorials/materials";
 import { requireUserSession } from "@/lib/supabase/auth";
 import { AddToPlaylist, CompletionToggle, ReportTutorial, SaveToggle } from "../_components/tutorial-actions";
 import { PdfViewer } from "../_components/pdf-viewer";
+import { ImageViewer } from "../_components/image-viewer";
 import { VideoPlayer } from "../_components/video-player";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,9 @@ export default async function TutorialPage(props: PageProps<"/tutorials/[id]">) 
             ) : null}
             {media?.kind === "pdf" ? (
               <PdfViewer tutorialId={t.id} src={media.url} downloadUrl={media.downloadUrl} title={t.title} lastPage={progress?.last_page ?? null} />
+            ) : null}
+            {media?.kind === "images" ? (
+              <ImageViewer tutorialId={t.id} images={media.images} title={t.title} lastPage={progress?.last_page ?? null} />
             ) : null}
             {media?.kind === "unavailable" ? (
               <p role="status" className="rounded-xl border bg-muted/40 px-4 py-10 text-center text-sm text-muted-foreground">{media.reason}</p>

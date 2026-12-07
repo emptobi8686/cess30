@@ -7,6 +7,7 @@ import "server-only";
  * A signed URL works for anyone who has it until it expires; it is not single-use. That is why
  * the expiry is short and the URL is never stored.
  */
+import { IMAGE_EXT, type ImageMime } from "@/features/tutorials/material-file";
 import { r2Config, r2SignedUrl } from "@/lib/storage/r2";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { TutorialRow } from "./queries";
@@ -15,8 +16,11 @@ const PDF_TTL_SECONDS = 60 * 60;
 /** Long enough to watch a long lecture without the link expiring mid-way. */
 const VIDEO_TTL_SECONDS = 4 * 60 * 60;
 
+export type SetImage = { id: string; url: string; downloadUrl: string | null; width: number | null; height: number | null };
+
 export type MaterialMedia =
   | { kind: "pdf"; url: string; downloadUrl: string | null }
+  | { kind: "images"; images: SetImage[] }
   | { kind: "video"; url: string }
   | { kind: "unavailable"; reason: string }
   | null;
@@ -26,8 +30,46 @@ function downloadName(title: string, ext: string): string {
   return `${base}.${ext}`;
 }
 
+type ImageRow = { id: string; storage_provider: "supabase" | "r2"; storage_path: string; file_mime: ImageMime; width: number | null; height: number | null };
+
+/**
+ * Links to every image of a set, in order. The rows are read with the viewer's own session, so
+ * RLS only returns them to people who manage the set or can see the published tutorial.
+ */
+async function imagesFor(t: TutorialRow): Promise<MaterialMedia> {
+  if (t.upload_status !== "uploaded") return { kind: "unavailable", reason: "These images are not available yet." };
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.from("tutorial_images")
+    .select("id, storage_provider, storage_path, file_mime, width, height").eq("tutorial_id", t.id).order("position");
+  const rows = (data ?? []) as ImageRow[];
+  if (error || rows.length === 0) return { kind: "unavailable", reason: "These images could not be opened. Try again shortly." };
+  const config = r2Config();
+  const bucket = supabase.storage.from("tutorial-files");
+  const images = await Promise.all(rows.map(async (row, index): Promise<SetImage | null> => {
+    const name = downloadName(`${t.title} ${index + 1}`, IMAGE_EXT[row.file_mime]);
+    const base = { id: row.id, width: row.width, height: row.height };
+    if (row.storage_provider === "r2") {
+      if (!config) return null;
+      return {
+        ...base,
+        url: r2SignedUrl(config, { method: "GET", key: row.storage_path, expiresIn: PDF_TTL_SECONDS }),
+        downloadUrl: t.allow_download ? r2SignedUrl(config, { method: "GET", key: row.storage_path, expiresIn: PDF_TTL_SECONDS, downloadAs: name }) : null,
+      };
+    }
+    const [view, download] = await Promise.all([
+      bucket.createSignedUrl(row.storage_path, PDF_TTL_SECONDS),
+      t.allow_download ? bucket.createSignedUrl(row.storage_path, PDF_TTL_SECONDS, { download: name }) : Promise.resolve(null),
+    ]);
+    if (view.error || !view.data?.signedUrl) return null;
+    return { ...base, url: view.data.signedUrl, downloadUrl: download && !download.error ? download.data?.signedUrl ?? null : null };
+  }));
+  if (images.some((i) => i === null)) return { kind: "unavailable", reason: "These images are temporarily unavailable. Try again shortly." };
+  return { kind: "images", images: images as SetImage[] };
+}
+
 export async function mediaFor(t: TutorialRow): Promise<MaterialMedia> {
   if (t.content_type === "video_link") return null;
+  if (t.content_type === "images") return imagesFor(t);
   if (t.upload_status !== "uploaded" || !t.storage_path) return { kind: "unavailable", reason: "This file is not available yet." };
 
   if (t.content_type === "pdf" && t.storage_provider === "r2") {

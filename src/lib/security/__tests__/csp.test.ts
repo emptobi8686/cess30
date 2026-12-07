@@ -88,6 +88,7 @@ describe("tutorial media (Cloudflare R2)", () => {
     const csp = securityHeaders({ supabaseUrl: "https://x.supabase.co", production: true, r2Origin: origin })[0].value;
     assert.equal(directive(csp, "media-src"), `media-src 'self' blob: ${origin}`);
     assert.ok(directive(csp, "connect-src").endsWith(origin));
+    assert.ok(directive(csp, "img-src").endsWith(origin), "image sets are shown from R2");
     assert.ok(!directive(csp, "frame-src").includes(origin));
   });
 });

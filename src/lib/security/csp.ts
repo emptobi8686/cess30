@@ -70,7 +70,8 @@ export function securityHeaders(options: {
         // Tutorials (P9): fixed embed templates only. The Library PDF preview that also
         // needed 'self' and Storage frames was retired (decision 0005).
         extraFrameSrc: ["https://www.youtube-nocookie.com", "https://player.vimeo.com"],
-        extraImgSrc: ["https://i.ytimg.com"],
+        // Image sets are shown straight from R2 through short-lived signed URLs too.
+        extraImgSrc: ["https://i.ytimg.com", ...r2],
         // Uploaded tutorial videos: the browser uploads to and plays from R2 directly
         // through short-lived signed URLs, so only that one origin is added.
         extraMediaSrc: r2,

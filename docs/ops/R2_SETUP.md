@@ -4,11 +4,11 @@
 
 | Without R2 (works today) | With R2 |
 | --- | --- |
-| Tutors can upload **PDFs**. They are stored in Supabase. | Tutors can upload **PDFs and MP4 videos**. Both are stored in R2. |
+| Tutors can upload **PDFs and image sets**. They are stored in Supabase. | Tutors can upload **PDFs, image sets and MP4 videos**. All are stored in R2. |
 | "Upload a video" is greyed out. Video *links* (YouTube etc.) still work. | "Upload a video" is enabled. |
-| Every time a student opens a PDF it uses Supabase's monthly bandwidth (about 5 GB a month on the free plan, shared with the whole site). | Students opening files use **no** Supabase bandwidth. R2 downloads are free. |
+| Every time a student opens a PDF or an image it uses Supabase's monthly bandwidth (about 5 GB a month on the free plan, shared with the whole site). | Students opening files use **no** Supabase bandwidth. R2 downloads are free. |
 
-So R2 is optional for PDFs and required for uploaded videos.
+So R2 is optional for PDFs and images, and required for uploaded videos.
 
 **Cost:** R2's free tier is 10 GB of storage with free downloads. Cloudflare asks for a payment
 card to switch R2 on, but you are not charged while you stay inside the free tier.
@@ -136,6 +136,8 @@ for local testing), add it inside the `AllowedOrigins` list, e.g.
 - The site gives out **signed links**: an upload link valid 15 minutes, a viewing link valid 1
   hour (PDFs) or 4 hours (videos). Anyone holding a link can use it until it expires; links are
   not single-use. The bucket itself stays private.
+- Image sets (up to 20 JPG, PNG or WebP images, 10 MB each) use the same bucket, the same CORS
+  rule and the same signed links as PDFs. Nothing extra to set up.
 - PDFs uploaded before R2 was set up stay in Supabase and keep working. To move one to R2:
   withdraw it, move it back to drafts, upload the file again, publish.
 - Optional tidy-up: bucket → Settings → **Object lifecycle rules** → add a rule to abort

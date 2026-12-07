@@ -48,6 +48,12 @@ describe("materialSchema", () => {
     assert.equal(video.material_kind, null);
     assert.equal(video.allow_download, false);
   });
+  it("needs a kind for image sets too", () => {
+    assert.equal(materialSchema.safeParse({ ...material, content_type: "images" }).success, false);
+    const set = materialSchema.parse({ ...material, content_type: "images", material_kind: "past_questions", allow_download: "on" });
+    assert.equal(set.material_kind, "past_questions");
+    assert.equal(set.allow_download, true);
+  });
   it("refuses links and unknown kinds", () => {
     assert.equal(materialSchema.safeParse({ ...material, content_type: "video_link" }).success, false);
     assert.equal(materialSchema.safeParse({ ...material, content_type: "pdf", material_kind: "memes" }).success, false);

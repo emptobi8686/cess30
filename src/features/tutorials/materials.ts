@@ -1,9 +1,9 @@
 /**
- * Tutorial materials: video links, uploaded videos and PDFs. Pure helpers for the student feed
+ * Tutorial materials: video links, uploaded videos, PDFs and image sets. Pure helpers for the student feed
  * and the viewers, so they are unit-tested.
  */
 
-export type ContentType = "video_link" | "video_file" | "pdf";
+export type ContentType = "video_link" | "video_file" | "pdf" | "images";
 export type MaterialKind = "lecture_notes" | "past_questions" | "reference" | "practice" | "other";
 
 export const MATERIAL_KIND_LABELS: Record<MaterialKind, string> = {
@@ -14,10 +14,13 @@ export const MATERIAL_KIND_LABELS: Record<MaterialKind, string> = {
   other: "PDF",
 };
 
-/** Feed filter chips: All / Videos / Lecture notes / PDFs (every other PDF kind). */
-export const FEED_TYPES = ["all", "videos", "notes", "pdfs"] as const;
+/**
+ * Feed filter chips: All / Videos / Lecture notes (PDF or images) / PDFs (every other PDF kind) /
+ * Images (every image set, whatever its kind).
+ */
+export const FEED_TYPES = ["all", "videos", "notes", "pdfs", "images"] as const;
 export type FeedType = (typeof FEED_TYPES)[number];
-export const FEED_TYPE_LABELS: Record<FeedType, string> = { all: "All", videos: "Videos", notes: "Lecture notes", pdfs: "PDFs" };
+export const FEED_TYPE_LABELS: Record<FeedType, string> = { all: "All", videos: "Videos", notes: "Lecture notes", pdfs: "PDFs", images: "Images" };
 
 export function parseFeedType(value: unknown): FeedType {
   return typeof value === "string" && (FEED_TYPES as readonly string[]).includes(value) ? (value as FeedType) : "all";
@@ -28,20 +31,22 @@ type Typed = { content_type: ContentType; material_kind: MaterialKind | null };
 export function matchesFeedType(t: Typed, type: FeedType): boolean {
   switch (type) {
     case "all": return true;
-    case "videos": return t.content_type !== "pdf";
-    case "notes": return t.content_type === "pdf" && t.material_kind === "lecture_notes";
+    case "videos": return isVideo(t);
+    case "notes": return (t.content_type === "pdf" || t.content_type === "images") && t.material_kind === "lecture_notes";
     case "pdfs": return t.content_type === "pdf" && t.material_kind !== "lecture_notes";
+    case "images": return t.content_type === "images";
   }
 }
 
 /** Short label shown on a card: "Video", "Lecture notes", "Past questions"... */
 export function materialLabel(t: Typed): string {
-  if (t.content_type !== "pdf") return "Video";
+  if (isVideo(t)) return "Video";
+  if (t.content_type === "images") return t.material_kind && t.material_kind !== "other" ? MATERIAL_KIND_LABELS[t.material_kind] : "Images";
   return t.material_kind ? MATERIAL_KIND_LABELS[t.material_kind] : "PDF";
 }
 
 export function isVideo(t: { content_type: ContentType }): boolean {
-  return t.content_type !== "pdf";
+  return t.content_type === "video_link" || t.content_type === "video_file";
 }
 
 const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
@@ -53,7 +58,7 @@ export function isNew(publishedAt: string | null, now: Date = new Date()): boole
   return Number.isFinite(at) && at <= now.getTime() && now.getTime() - at < NEW_FOR_MS;
 }
 
-/** YouTube's own still for a linked video; uploaded videos and PDFs have no thumbnail. */
+/** YouTube's own still for a linked video; uploaded videos, PDFs and image sets have none. */
 export function thumbnailFor(t: { content_type: ContentType; provider: string | null; provider_video_id: string | null }): string | null {
   if (t.content_type === "video_link" && t.provider === "youtube" && t.provider_video_id && /^[A-Za-z0-9_-]{11}$/.test(t.provider_video_id)) {
     return `https://i.ytimg.com/vi/${t.provider_video_id}/mqdefault.jpg`;
@@ -76,7 +81,9 @@ export function formatDuration(seconds: number | null): string | null {
 /** Secondary line on a card, built only from facts the row actually has. */
 export function cardMeta(t: Typed & { duration_seconds: number | null; page_count: number | null; file_size_bytes: number | null }): string[] {
   const parts: string[] = [];
-  if (t.content_type === "pdf") {
+  if (t.content_type === "images") {
+    if (t.page_count) parts.push(t.page_count === 1 ? "1 image" : `${t.page_count} images`);
+  } else if (t.content_type === "pdf") {
     if (t.page_count) parts.push(t.page_count === 1 ? "1 page" : `${t.page_count} pages`);
     const size = formatBytes(t.file_size_bytes);
     if (size) parts.push(size);
@@ -94,7 +101,7 @@ export function resumeAt(lastPosition: number | null | undefined, duration: numb
   return Math.floor(lastPosition);
 }
 
-/** Page to reopen a PDF at, kept within the document. */
+/** Page (or image) to reopen a PDF or image set at, kept within it. */
 export function resumePage(lastPage: number | null | undefined, pageCount: number): number {
   if (!lastPage || lastPage < 1) return 1;
   return Math.min(Math.floor(lastPage), Math.max(1, pageCount));

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Link2, Upload } from "lucide-react";
+import { FileText, Images, Link2, Upload } from "lucide-react";
 import { AdminShell } from "@/components/shared/admin-shell";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 const TYPES = {
   pdf: { title: "Upload a PDF", hint: "Lecture notes, past questions, references or practice questions.", icon: FileText },
+  images: { title: "Upload images", hint: "Photos of notes, board work or solved questions: up to 20 images in one set.", icon: Images },
   video: { title: "Upload a video", hint: "An MP4 you recorded. Students watch it inside BLUEPRINT.", icon: Upload },
   link: { title: "Paste a video link", hint: "YouTube, Vimeo or an approved site.", icon: Link2 },
 } as const;
@@ -30,7 +31,7 @@ export default async function NewTutorialPage(props: PageProps<"/admin/tutorials
         <PageHeader eyebrow="Tutor Studio" title={type ? TYPES[type].title : "Add material"}
           description="Everything starts as a draft. Students see it only after you publish." />
         {type === null ? (
-          <ul className="grid gap-3 sm:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(Object.keys(TYPES) as Array<keyof typeof TYPES>).map((key) => {
               const { title, hint, icon: Icon } = TYPES[key];
               const off = key === "video" && !videoReady;
@@ -57,6 +58,7 @@ export default async function NewTutorialPage(props: PageProps<"/admin/tutorials
           <Card><CardContent className="py-6">
             {type === "link" ? <TutorialForm courses={courses} />
               : type === "pdf" ? <NewMaterialForm kind="pdf" courses={courses} />
+                : type === "images" ? <NewMaterialForm kind="image" courses={courses} />
                 : videoReady ? <NewMaterialForm kind="video_file" courses={courses} />
                   : <p className="text-sm text-muted-foreground">Video uploads are not set up yet. Paste a video link instead.</p>}
           </CardContent></Card>

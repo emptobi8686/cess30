@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, PlayCircle } from "lucide-react";
+import { FileText, Images, PlayCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cardMeta, isNew, isVideo, materialLabel, thumbnailFor } from "@/features/tutorials/materials";
 import type { TutorialRow } from "@/features/tutorials/queries";
@@ -11,7 +11,7 @@ export type CardContext = {
   now: Date;
 };
 
-/** One tutorial, video or PDF, with only facts the row actually has. */
+/** One tutorial (video, PDF or image set), with only facts the row actually has. */
 export function MaterialCard({ t, ctx }: { t: TutorialRow; ctx: CardContext }) {
   const thumb = thumbnailFor(t);
   const video = isVideo(t);
@@ -19,7 +19,7 @@ export function MaterialCard({ t, ctx }: { t: TutorialRow; ctx: CardContext }) {
   const course = t.course_id ? ctx.courseCodes.get(t.course_id) : null;
   const by = ctx.authors.get(t.id) ?? t.creator_name;
   const meta = cardMeta(t);
-  const Icon = video ? PlayCircle : FileText;
+  const Icon = video ? PlayCircle : t.content_type === "images" ? Images : FileText;
 
   return (
     <li className="group relative flex min-w-0 flex-row overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/40 sm:flex-col">
