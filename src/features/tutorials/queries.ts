@@ -18,7 +18,7 @@ export type TutorialRow = {
   provider: "youtube" | "vimeo" | "other_allowlisted" | null;
   provider_video_id: string | null;
   external_url: string | null;
-  content_type: "video_link" | "video_file" | "pdf";
+  content_type: "video_link" | "video_file" | "pdf" | "images";
   material_kind: "lecture_notes" | "past_questions" | "reference" | "practice" | "other" | null;
   storage_provider: "supabase" | "r2" | null;
   storage_path: string | null;

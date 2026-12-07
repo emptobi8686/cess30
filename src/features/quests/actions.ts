@@ -68,11 +68,13 @@ export async function createQuestAction(
     void _legacyLevel;
 
     const supabase = await createServerSupabaseClient();
-    const { data: created, error } = await supabase
+    // The id is made here and the row is not read back: the "can manage" check looks the quest
+    // up, and inside its own INSERT it cannot see it yet, so a read-back is refused for course
+    // representatives (admins pass a separate check).
+    const created = { id: crypto.randomUUID() };
+    const { error } = await supabase
       .from("quests")
-      .insert({ ...fields, is_active: false, created_by: admin.userId })
-      .select("id")
-      .single();
+      .insert({ ...fields, id: created.id, is_active: false, created_by: admin.userId });
 
     if (error) {
       console.error("Quest creation failed.", { code: error.code });

@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Tutor Studio: uploaded videos and PDFs.
+ * Tutor Studio: uploaded videos, PDFs and image sets.
  *
  * The flow, and why it is split in three:
  *   1. createMaterialAction   saves the details as a draft (no file yet).
@@ -14,13 +14,17 @@
  *                             PDF or MP4 within the size limit, and only then records the file.
  * Files go straight from the browser to storage, never through our server, so large videos do
  * not hit Vercel's request size or time limits.
+ *
+ * Image sets use the same three steps once per image (startImageUploadAction and
+ * finishImageUploadAction). Each checked image becomes a tutorial_images row; the database keeps
+ * the set's image count and upload status in step, and refuses changes while it is published.
  */
 import { revalidatePath } from "next/cache";
 import { parseAudienceField } from "@/features/audiences/schema";
 import { materialSchema } from "@/features/tutorials/schema";
 import {
-  checkMaterialFile, isMaterialPath, looksLikeMp4, looksLikePdf, MATERIAL_BUCKET, PDF_MAX_BYTES, planMaterialPath, VIDEO_MAX_BYTES,
-  type UploadKind,
+  checkMaterialFile, claimedImageMime, contentTypeFor, IMAGE_MAX_BYTES, IMAGE_MAX_COUNT, imagePathMime, isMaterialPath, looksLikeMp4,
+  looksLikePdf, MATERIAL_BUCKET, PDF_MAX_BYTES, planImagePath, planMaterialPath, sniffImageMime, VIDEO_MAX_BYTES, type UploadKind,
 } from "@/features/tutorials/material-file";
 import { errorState, successState, type ActionState } from "@/lib/action-state";
 import { accessErrorMessage, requireTutorialAuthor } from "@/lib/auth/guards";
@@ -88,7 +92,7 @@ export async function createMaterialAction(formData: FormData): Promise<ActionRe
       level_code: d.level_code,
       content_type: d.content_type,
       material_kind: d.material_kind,
-      allow_download: d.content_type === "pdf" ? d.allow_download : false,
+      allow_download: d.content_type === "video_file" ? false : d.allow_download,
       source_type: "tutor_upload",
       is_ai_generated: false,
       embed_allowed: false,
@@ -130,7 +134,7 @@ export async function updateMaterialAction(_previous: ActionState, formData: For
       learning_objectives: d.learning_objectives,
       course_id: d.course_id,
       level_code: d.level_code,
-      ...(d.content_type === "pdf" ? { material_kind: d.material_kind, allow_download: d.allow_download } : {}),
+      ...(d.content_type !== "video_file" ? { material_kind: d.material_kind, allow_download: d.allow_download } : {}),
     }).eq("id", id).eq("content_type", d.content_type).select("id").maybeSingle();
     if (error || !data) {
       if (error) logServerError("tutorials.material.update", error);
@@ -155,7 +159,7 @@ async function managedForUpload(id: string, kind: UploadKind): Promise<{ ok: tru
     supabase.rpc("can_manage_tutorial", { p_id: id }),
   ]);
   if (!row || canManage !== true) return { ok: false, error: "Material not found." };
-  if (row.content_type !== kind) return { ok: false, error: "This material takes a different type of file." };
+  if (row.content_type !== contentTypeFor(kind)) return { ok: false, error: "This material takes a different type of file." };
   if (row.status === "published") return { ok: false, error: "Withdraw this material before replacing its file." };
   if (row.status === "removed") return { ok: false, error: "This material was taken down." };
   return { ok: true, row: row as Managed };
@@ -164,7 +168,7 @@ async function managedForUpload(id: string, kind: UploadKind): Promise<{ ok: tru
 /** Step 2: where to upload. */
 export async function startUploadAction(
   id: string,
-  kind: UploadKind,
+  kind: "pdf" | "video_file",
   file: { type: string; size: number; name: string }
 ): Promise<ActionResult<{ path: string; provider: Provider; uploadUrl: string | null }>> {
   try {
@@ -190,21 +194,29 @@ export async function startUploadAction(
 
 type Inspected = { ok: true; size: number } | { ok: false; error: string };
 
-async function inspectSupabasePdf(path: string): Promise<Inspected> {
+/** First 16 bytes and stored size of an object in the Supabase bucket, or null if it is missing. */
+async function readSupabaseHead(path: string): Promise<{ head: Uint8Array; total: number } | null> {
   const admin = createAdminSupabaseClient();
   const { data } = await admin.storage.from(MATERIAL_BUCKET).createSignedUrl(path, 60);
-  if (!data?.signedUrl) return { ok: false, error: "The upload did not arrive. Try again." };
+  if (!data?.signedUrl) return null;
   const res = await fetch(data.signedUrl, { headers: { range: "bytes=0-15" }, cache: "no-store" });
-  if (!res.ok) return { ok: false, error: "The upload did not arrive. Try again." };
+  if (!res.ok) return null;
   const head = new Uint8Array(await res.arrayBuffer()).slice(0, 16);
   // "bytes 0-15/123456": the total after the slash is the stored size.
   const total = Number(res.headers.get("content-range")?.split("/")[1] ?? res.headers.get("content-length") ?? 0);
+  return { head, total };
+}
+
+async function inspectSupabasePdf(path: string): Promise<Inspected> {
+  const read = await readSupabaseHead(path);
+  if (!read) return { ok: false, error: "The upload did not arrive. Try again." };
+  const { head, total } = read;
   if (!looksLikePdf(head)) return { ok: false, error: "That file is not a PDF." };
   if (!Number.isFinite(total) || total <= 0 || total > PDF_MAX_BYTES) return { ok: false, error: "PDFs can be up to 50 MB." };
   return { ok: true, size: total };
 }
 
-async function inspectR2(kind: UploadKind, path: string): Promise<Inspected> {
+async function inspectR2(kind: "pdf" | "video_file", path: string): Promise<Inspected> {
   const config = r2Config();
   if (!config) return { ok: false, error: "File storage is not set up yet." };
   const head = await r2Head(config, path);
@@ -237,7 +249,7 @@ async function deleteObject(provider: Provider, path: string) {
  */
 export async function finishUploadAction(
   id: string,
-  kind: UploadKind,
+  kind: "pdf" | "video_file",
   path: string,
   provider: Provider,
   facts: { pageCount?: number | null; durationSeconds?: number | null }
@@ -289,5 +301,168 @@ export async function finishUploadAction(
   } catch (error) {
     logServerError("tutorials.material.finish", error);
     return { ok: false, error: accessErrorMessage(error, "The file could not be checked. Try again.") };
+  }
+}
+
+// ─── Image sets ──────────────────────────────────────────────────────────────────────────────
+
+type StoredImage = { id: string; position: number; storage_provider: Provider; storage_path: string };
+
+async function imagesOf(id: string): Promise<StoredImage[]> {
+  const { data, error } = await createAdminSupabaseClient().from("tutorial_images")
+    .select("id, position, storage_provider, storage_path").eq("tutorial_id", id).order("position");
+  if (error) throw error;
+  return (data ?? []) as StoredImage[];
+}
+
+/** Step 2 for one image of a set: where to upload it. */
+export async function startImageUploadAction(
+  id: string,
+  file: { type: string; size: number; name: string }
+): Promise<ActionResult<{ path: string; provider: Provider; uploadUrl: string | null; contentType: string }>> {
+  try {
+    await requireTutorialAuthor();
+    const check = checkMaterialFile("image", file);
+    if (!check.ok) return check;
+    const mime = claimedImageMime(file)!;
+    const managed = await managedForUpload(id, "image");
+    if (!managed.ok) return managed;
+    if ((await imagesOf(id)).length >= IMAGE_MAX_COUNT) return { ok: false, error: `A set holds up to ${IMAGE_MAX_COUNT} images. Remove one first.` };
+    const path = planImagePath(id, mime);
+    const config = r2Config();
+    if (!config) return { ok: true, data: { path, provider: "supabase", uploadUrl: null, contentType: mime } };
+    const uploadUrl = r2SignedUrl(config, { method: "PUT", key: path, expiresIn: UPLOAD_URL_TTL_SECONDS, contentType: mime });
+    return { ok: true, data: { path, provider: "r2", uploadUrl, contentType: mime } };
+  } catch (error) {
+    return { ok: false, error: accessErrorMessage(error, "The upload could not start.") };
+  }
+}
+
+async function inspectImage(provider: Provider, path: string, expected: string): Promise<Inspected> {
+  let head: Uint8Array;
+  let size: number;
+  if (provider === "r2") {
+    const config = r2Config();
+    if (!config) return { ok: false, error: "File storage is not set up yet." };
+    const meta = await r2Head(config, path);
+    if (!meta) return { ok: false, error: "The upload did not arrive. Try again." };
+    size = meta.size;
+    head = await r2ReadHead(config, path, 16);
+  } else {
+    const read = await readSupabaseHead(path);
+    if (!read) return { ok: false, error: "The upload did not arrive. Try again." };
+    head = read.head;
+    size = read.total;
+  }
+  if (!Number.isFinite(size) || size <= 0 || size > IMAGE_MAX_BYTES) return { ok: false, error: "Each image can be up to 10 MB." };
+  // The stored bytes, not the name or the browser's claim, decide what the file is.
+  if (sniffImageMime(head) !== expected) return { ok: false, error: "That file is not a JPG, PNG or WebP image." };
+  return { ok: true, size };
+}
+
+/**
+ * Step 3 for one image: check the stored bytes and add it to the end of the set. width and
+ * height come from the tutor's browser and are only used for layout, so they are range-checked.
+ */
+export async function finishImageUploadAction(
+  id: string,
+  path: string,
+  provider: Provider,
+  facts: { width?: number | null; height?: number | null }
+): Promise<ActionResult> {
+  try {
+    await requireTutorialAuthor();
+    const managed = await managedForUpload(id, "image");
+    if (!managed.ok) return managed;
+    const mime = imagePathMime(id, path);
+    if (!mime || (provider !== "r2" && provider !== "supabase")) return { ok: false, error: "Upload not recognised. Try again." };
+    // A file goes to Supabase only while R2 is not set up.
+    if (provider === "supabase" && r2Config()) return { ok: false, error: "Upload not recognised. Try again." };
+
+    const inspected = await inspectImage(provider, path, mime);
+    if (!inspected.ok) {
+      await deleteObject(provider, path);
+      return { ok: false, error: inspected.error };
+    }
+    const images = await imagesOf(id);
+    if (images.length >= IMAGE_MAX_COUNT) {
+      await deleteObject(provider, path);
+      return { ok: false, error: `A set holds up to ${IMAGE_MAX_COUNT} images. Remove one first.` };
+    }
+    const dimension = (n: number | null | undefined) => (Number.isInteger(n) && n! >= 1 && n! <= 20000 ? n! : null);
+    const { error } = await createAdminSupabaseClient().from("tutorial_images").insert({
+      tutorial_id: id,
+      position: (images.at(-1)?.position ?? 0) + 1,
+      storage_provider: provider,
+      storage_path: path,
+      file_mime: mime,
+      file_size_bytes: inspected.size,
+      width: dimension(facts.width),
+      height: dimension(facts.height),
+    });
+    if (error) {
+      logServerError("tutorials.images.finish", error);
+      await deleteObject(provider, path);
+      return { ok: false, error: "The image could not be saved. Try again." };
+    }
+    revalidate(id);
+    return { ok: true, data: undefined };
+  } catch (error) {
+    logServerError("tutorials.images.finish", error);
+    return { ok: false, error: accessErrorMessage(error, "The image could not be checked. Try again.") };
+  }
+}
+
+/** Remove one image from an unpublished set, close the gap in the numbering, and delete the file. */
+export async function removeImageAction(id: string, imageId: string): Promise<ActionResult> {
+  try {
+    await requireTutorialAuthor();
+    if (!UUID.test(imageId)) return { ok: false, error: "Image not found." };
+    const managed = await managedForUpload(id, "image");
+    if (!managed.ok) return managed;
+    const images = await imagesOf(id);
+    const target = images.find((i) => i.id === imageId);
+    if (!target) return { ok: false, error: "Image not found." };
+    const admin = createAdminSupabaseClient();
+    const { error } = await admin.from("tutorial_images").delete().eq("id", imageId).eq("tutorial_id", id);
+    if (error) {
+      logServerError("tutorials.images.remove", error);
+      return { ok: false, error: "The image could not be removed." };
+    }
+    const rest = images.filter((i) => i.id !== imageId).map((i) => i.id);
+    if (rest.length > 0) {
+      const { error: orderError } = await admin.rpc("tutorial_images_reorder", { p_tutorial_id: id, p_ids: rest });
+      if (orderError) logServerError("tutorials.images.renumber", orderError);
+    }
+    await deleteObject(target.storage_provider, target.storage_path);
+    revalidate(id);
+    return { ok: true, data: undefined };
+  } catch (error) {
+    return { ok: false, error: accessErrorMessage(error, "The image could not be removed.") };
+  }
+}
+
+/** Move one image of an unpublished set one place earlier (-1) or later (1). */
+export async function moveImageAction(id: string, imageId: string, direction: -1 | 1): Promise<ActionResult> {
+  try {
+    await requireTutorialAuthor();
+    if (!UUID.test(imageId) || (direction !== -1 && direction !== 1)) return { ok: false, error: "Image not found." };
+    const managed = await managedForUpload(id, "image");
+    if (!managed.ok) return managed;
+    const order = (await imagesOf(id)).map((i) => i.id);
+    const at = order.indexOf(imageId);
+    const to = at + direction;
+    if (at === -1) return { ok: false, error: "Image not found." };
+    if (to < 0 || to >= order.length) return { ok: true, data: undefined };
+    [order[at], order[to]] = [order[to], order[at]];
+    const { error } = await createAdminSupabaseClient().rpc("tutorial_images_reorder", { p_tutorial_id: id, p_ids: order });
+    if (error) {
+      logServerError("tutorials.images.move", error);
+      return { ok: false, error: "The order could not be saved." };
+    }
+    revalidate(id);
+    return { ok: true, data: undefined };
+  } catch (error) {
+    return { ok: false, error: accessErrorMessage(error, "The order could not be saved.") };
   }
 }

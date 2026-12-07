@@ -53,9 +53,14 @@ export async function createAnnouncement(
     // nobody outside the audience can ever read it (E5 deny-by-default).
     const now = new Date().toISOString();
 
-    const { data, error } = await supabase
+    // The id is made here and the row is not read back: the "can manage" check looks the
+    // announcement up, and inside its own INSERT it cannot see it yet, so a read-back is
+    // refused for course representatives (admins pass a separate check).
+    const data = { id: crypto.randomUUID() };
+    const { error } = await supabase
       .from("announcements")
       .insert({
+        id: data.id,
         title,
         content,
         scope,
@@ -64,9 +69,7 @@ export async function createAnnouncement(
         updated_by: user.userId,
         is_published: false,
         published_at: now,
-      })
-      .select("id")
-      .single();
+      });
 
     if (error) return actionError("announcements", error, "announcement");
 

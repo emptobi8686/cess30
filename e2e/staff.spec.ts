@@ -26,5 +26,20 @@ test.describe("course representatives (E6)", () => {
     await expect(rep).toHaveURL(/\/access-denied/);
     await rep.goto("/admin/academic/placements");
     await expect(rep.getByRole("link", { name: "All levels" })).toHaveCount(0);
+
+    // The rep posts an announcement to their level (this was refused in production).
+    await rep.goto("/admin/announcements");
+    await rep.getByRole("button", { name: "New announcement" }).click();
+    const dialog = rep.getByRole("dialog");
+    await dialog.getByLabel("Title").fill("Level 200 lab moved (e2e)");
+    await dialog.getByLabel("Content").fill("The surveying lab now holds in LT2 on Friday.");
+    await dialog.getByLabel("Add audience").selectOption("level");
+    await dialog.getByLabel("Target").selectOption("200");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await dialog.getByRole("button", { name: "Publish now" }).click();
+    await expect(dialog).toBeHidden();
+    const row = rep.getByRole("row").filter({ hasText: "Level 200 lab moved (e2e)" });
+    await expect(row).toBeVisible();
+    await expect(row.getByText("Published", { exact: true })).toBeVisible();
   });
 });

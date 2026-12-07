@@ -13,6 +13,8 @@ import { mediaFor } from "@/features/tutorials/media";
 import { cardMeta, materialLabel } from "@/features/tutorials/materials";
 import { PdfViewer } from "@/app/tutorials/_components/pdf-viewer";
 import { VideoPlayer } from "@/app/tutorials/_components/video-player";
+import { ImageViewer } from "@/app/tutorials/_components/image-viewer";
+import { ImageSetEditor } from "../_components/image-set";
 import { ReviewPanel, TutorialStatusControls } from "../_components/review-forms";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +38,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
   const upload = t.content_type !== "video_link";
   const media = upload ? await mediaFor(t) : null;
   const canReplace = canEdit && upload && t.status !== "published" && t.status !== "removed";
+  const imageSet = t.content_type === "images";
   return (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
@@ -44,21 +47,38 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
         <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
           {upload ? (
             <Card className="lg:col-span-2">
-              <CardHeader className="pb-3"><CardTitle className="text-base">File</CardTitle></CardHeader>
+              <CardHeader className="pb-3"><CardTitle className="text-base">{imageSet ? "Images" : "File"}</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-sm">
                 {params.uploaded === "1" ? <p role="status" className="text-primary">Uploaded and checked. Review it below, then publish when ready.</p> : null}
-                {params.upload === "failed" || t.upload_status === "failed" ? (
+                {imageSet && params.upload === "failed" ? (
+                  <p role="alert" className="text-destructive">
+                    Not every image uploaded. The ones that did are below; add the rest again.
+                  </p>
+                ) : null}
+                {!imageSet && (params.upload === "failed" || t.upload_status === "failed") ? (
                   <p role="alert" className="text-destructive">
                     The upload did not finish{t.upload_error ? `: ${t.upload_error}` : "."} Your details are saved as a draft; choose the file again to retry.
                   </p>
                 ) : null}
-                {t.upload_status === "pending" && params.upload !== "failed" ? <p className="text-muted-foreground">No file yet. Upload it below.</p> : null}
+                {t.upload_status === "pending" && params.upload !== "failed" ? (
+                  <p className="text-muted-foreground">{imageSet ? "No images yet. Add them below." : "No file yet. Upload it below."}</p>
+                ) : null}
                 {t.upload_status === "uploaded" ? <p className="text-muted-foreground">{[materialLabel(t), ...cardMeta(t)].join(" · ")}</p> : null}
                 {media?.kind === "pdf" ? <PdfViewer tutorialId={t.id} src={media.url} downloadUrl={media.downloadUrl} title={t.title} lastPage={null} trackProgress={false} /> : null}
                 {media?.kind === "video" ? <VideoPlayer tutorialId={t.id} src={media.url} title={t.title} lastPosition={null} trackProgress={false} /> : null}
+                {media?.kind === "images" ? <ImageViewer tutorialId={t.id} images={media.images} title={t.title} lastPage={null} trackProgress={false} /> : null}
                 {media?.kind === "unavailable" && t.upload_status === "uploaded" ? <p className="text-muted-foreground">{media.reason}</p> : null}
-                {canReplace ? <ReplaceFile tutorial={t} failed={t.upload_status === "failed" || params.upload === "failed"} /> : null}
-                {canEdit && upload && t.status === "published" ? <p className="text-muted-foreground">To replace the file, withdraw (archive) the material first, upload the new file, then publish again.</p> : null}
+                {canReplace && imageSet ? (
+                  <ImageSetEditor tutorialId={t.id} images={media?.kind === "images" ? media.images.map(({ id, url }) => ({ id, url })) : []} />
+                ) : null}
+                {canReplace && !imageSet ? <ReplaceFile tutorial={t} failed={t.upload_status === "failed" || params.upload === "failed"} /> : null}
+                {canEdit && upload && t.status === "published" ? (
+                  <p className="text-muted-foreground">
+                    {imageSet
+                      ? "To change the images, withdraw (archive) the material first, make your changes, then publish again."
+                      : "To replace the file, withdraw (archive) the material first, upload the new file, then publish again."}
+                  </p>
+                ) : null}
               </CardContent>
             </Card>
           ) : null}

@@ -11,18 +11,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toAudienceInputs } from "@/features/audiences/schema";
 import { createMaterialAction, updateMaterialAction } from "@/features/tutorials/material-actions";
-import { checkMaterialFile, type UploadKind } from "@/features/tutorials/material-file";
+import { checkMaterialFile, contentTypeFor, IMAGE_MAX_COUNT, type UploadKind } from "@/features/tutorials/material-file";
 import { formatBytes, MATERIAL_KIND_LABELS, type MaterialKind } from "@/features/tutorials/materials";
 import type { TutorialRow } from "@/features/tutorials/queries";
 import { IDLE_ACTION_STATE } from "@/lib/action-state";
-import { previewPdf, uploadMaterialFile, type FileFacts } from "./upload-client";
+import { previewPdf, uploadImages, uploadMaterialFile, type FileFacts } from "./upload-client";
 
 const SELECT = "h-9 w-full rounded-lg border border-input bg-background px-2 text-sm";
 
 type Picked = { file: File; facts: FileFacts } | null;
 
 /** File input with a local preview: first page and page count for PDFs, the video itself for MP4s. */
-export function FilePicker({ kind, onPick, disabled }: { kind: UploadKind; onPick: (picked: Picked) => void; disabled?: boolean }) {
+export function FilePicker({ kind, onPick, disabled }: { kind: "pdf" | "video_file"; onPick: (picked: Picked) => void; disabled?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [picked, setPicked] = useState<Picked>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +84,69 @@ export function FilePicker({ kind, onPick, disabled }: { kind: UploadKind; onPic
   );
 }
 
+/** Sort picked images by name, numbers in order (IMG_2 before IMG_10), which is how phones name photos. */
+function byName(a: File, b: File) {
+  return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+}
+
+/**
+ * Several images at once, with thumbnails in the order they will be uploaded. Files that are not
+ * JPG, PNG or WebP, or are over 10 MB, are listed and left out; at most `max` are kept.
+ */
+export function ImagesPicker({ max, onPick, disabled, label = "Image files" }: {
+  max: number; onPick: (files: File[]) => void; disabled?: boolean; label?: string;
+}) {
+  const [items, setItems] = useState<Array<{ file: File; url: string }>>([]);
+  const [problems, setProblems] = useState<string[]>([]);
+
+  useEffect(() => () => { items.forEach((i) => URL.revokeObjectURL(i.url)); }, [items]);
+
+  const choose = (list: FileList | null) => {
+    const files = Array.from(list ?? []).sort(byName);
+    const issues: string[] = [];
+    const ok: File[] = [];
+    for (const file of files) {
+      const check = checkMaterialFile("image", file);
+      if (!check.ok) issues.push(`${file.name}: ${check.error}`);
+      else if (ok.length >= max) issues.push(`${file.name}: left out, a set holds up to ${IMAGE_MAX_COUNT} images.`);
+      else ok.push(file);
+    }
+    setProblems(issues);
+    setItems(ok.map((file) => ({ file, url: URL.createObjectURL(file) })));
+    onPick(ok);
+  };
+
+  return (
+    <div className="space-y-2">
+      <Input type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" disabled={disabled || max <= 0}
+        aria-label={label} onChange={(e) => choose(e.target.files)} />
+      <p className="text-xs text-muted-foreground">
+        JPG, PNG or WebP, up to 10 MB each. {max < IMAGE_MAX_COUNT ? `You can add ${max} more.` : `Up to ${IMAGE_MAX_COUNT} images.`} They
+        are sorted by file name; you can change the order after uploading.
+      </p>
+      {problems.length > 0 ? (
+        <ul role="alert" className="list-disc space-y-0.5 pl-5 text-sm text-destructive">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+      ) : null}
+      {items.length > 0 ? (
+        <>
+          <ol className="grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="Images to upload">
+            {items.map((item, index) => (
+              <li key={item.url} className="relative overflow-hidden rounded border bg-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.url} alt={`Image ${index + 1}: ${item.file.name}`} className="aspect-square w-full object-cover" />
+                <span className="absolute left-1 top-1 rounded bg-background/90 px-1 text-xs font-medium">{index + 1}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="text-xs text-muted-foreground">
+            {items.length === 1 ? "1 image" : `${items.length} images`} · {formatBytes(items.reduce((n, i) => n + i.file.size, 0))}
+          </p>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function Progress({ value, label }: { value: number; label: string }) {
   const percent = Math.round(value * 100);
   return (
@@ -101,15 +164,15 @@ function DetailsFields({ kind, tutorial, courses }: { kind: UploadKind; tutorial
   const levels = useTutorialLevels();
   return (
     <>
-      <input type="hidden" name="content_type" value={kind} />
+      <input type="hidden" name="content_type" value={contentTypeFor(kind)} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="mf-title">Title</Label>
           <Input id="mf-title" name="title" required minLength={3} maxLength={160} defaultValue={tutorial?.title ?? ""} />
         </div>
-        {kind === "pdf" ? (
+        {kind !== "video_file" ? (
           <div className="space-y-1.5">
-            <Label htmlFor="mf-kind">Kind of PDF</Label>
+            <Label htmlFor="mf-kind">{kind === "pdf" ? "Kind of PDF" : "Kind of material"}</Label>
             <select id="mf-kind" name="material_kind" required defaultValue={tutorial?.material_kind ?? "lecture_notes"} className={SELECT}>
               {(Object.keys(MATERIAL_KIND_LABELS) as MaterialKind[]).map((k) => <option key={k} value={k}>{k === "other" ? "Other" : MATERIAL_KIND_LABELS[k]}</option>)}
             </select>
@@ -142,10 +205,10 @@ function DetailsFields({ kind, tutorial, courses }: { kind: UploadKind; tutorial
         <Label htmlFor="mf-objectives">What students will learn (optional, one per line, up to 8)</Label>
         <Textarea id="mf-objectives" name="learning_objectives" defaultValue={tutorial?.learning_objectives.join("\n") ?? ""} />
       </div>
-      {kind === "pdf" ? (
+      {kind !== "video_file" ? (
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="allow_download" defaultChecked={tutorial?.allow_download ?? true} className="h-4 w-4" />
-          Students may download this PDF
+          {kind === "pdf" ? "Students may download this PDF" : "Students may download these images"}
         </label>
       ) : null}
       <AudiencePicker name="audiences" id="mf-audience" levels={levels} defaultValue={toAudienceInputs(tutorial?.tutorial_audiences)} />
@@ -157,29 +220,41 @@ function DetailsFields({ kind, tutorial, courses }: { kind: UploadKind; tutorial
 export function NewMaterialForm({ kind, courses }: { kind: UploadKind; courses: Array<{ id: string; label: string; level: string }> }) {
   const router = useRouter();
   const [picked, setPicked] = useState<Picked>(null);
+  const [images, setImages] = useState<File[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
+  const [progressLabel, setProgressLabel] = useState("Uploading");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (formData: FormData) => {
-    if (!picked) { setError(kind === "pdf" ? "Choose the PDF to upload." : "Choose the video to upload."); return; }
+    if (kind === "image" ? images.length === 0 : !picked) {
+      setError(kind === "pdf" ? "Choose the PDF to upload." : kind === "image" ? "Choose the images to upload." : "Choose the video to upload.");
+      return;
+    }
     setBusy(true);
     setError(null);
     const created = await createMaterialAction(formData);
     if (!created.ok) { setError(created.error); setBusy(false); return; }
-    const uploaded = await uploadMaterialFile(created.data.id, kind, picked.file, picked.facts, setProgress);
-    // The draft exists either way; on failure its page offers "Try again".
+    const uploaded = kind === "image"
+      ? await uploadImages(created.data.id, images, (fraction, index) => {
+        setProgress(fraction);
+        setProgressLabel(`Uploading image ${index + 1} of ${images.length}`);
+      })
+      : await uploadMaterialFile(created.data.id, kind, picked!.file, picked!.facts, setProgress);
+    // The draft exists either way; on failure its page offers "Try again" (or adding the rest).
     router.push(`/admin/tutorials/${created.data.id}?${uploaded.ok ? "uploaded=1" : "upload=failed"}`);
   };
 
   return (
     <form action={submit} className="space-y-4">
       <div className="space-y-1.5">
-        <Label>{kind === "pdf" ? "PDF" : "Video"}</Label>
-        <FilePicker kind={kind} onPick={setPicked} disabled={busy} />
+        <Label>{kind === "pdf" ? "PDF" : kind === "image" ? "Images" : "Video"}</Label>
+        {kind === "image"
+          ? <ImagesPicker max={IMAGE_MAX_COUNT} onPick={setImages} disabled={busy} />
+          : <FilePicker kind={kind} onPick={setPicked} disabled={busy} />}
       </div>
       <DetailsFields kind={kind} courses={courses} />
-      {progress !== null ? <Progress value={progress} label="Uploading" /> : null}
+      {progress !== null ? <Progress value={progress} label={progressLabel} /> : null}
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" disabled={busy}>{busy ? "Uploading…" : "Upload as draft"}</Button>
       <p className="text-xs text-muted-foreground">It stays a draft until you publish it. Keep this page open until the upload finishes.</p>
@@ -189,7 +264,7 @@ export function NewMaterialForm({ kind, courses }: { kind: UploadKind; courses: 
 
 export function EditMaterialForm({ tutorial, courses }: { tutorial: TutorialRow; courses: Array<{ id: string; label: string; level: string }> }) {
   const [state, action, pending] = useActionState(updateMaterialAction, IDLE_ACTION_STATE);
-  const kind: UploadKind = tutorial.content_type === "pdf" ? "pdf" : "video_file";
+  const kind: UploadKind = tutorial.content_type === "pdf" ? "pdf" : tutorial.content_type === "images" ? "image" : "video_file";
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="tutorialId" value={tutorial.id} />
@@ -203,7 +278,7 @@ export function EditMaterialForm({ tutorial, courses }: { tutorial: TutorialRow;
 /** Retry a failed upload, or replace the file of an unpublished material. */
 export function ReplaceFile({ tutorial, failed }: { tutorial: TutorialRow; failed: boolean }) {
   const router = useRouter();
-  const kind: UploadKind = tutorial.content_type === "pdf" ? "pdf" : "video_file";
+  const kind = tutorial.content_type === "pdf" ? "pdf" : "video_file";
   const [picked, setPicked] = useState<Picked>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);

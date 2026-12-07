@@ -44,10 +44,10 @@ export const tutorialSchema = z
 
 export type TutorialInput = z.infer<typeof tutorialSchema>;
 
-/** Uploaded videos and PDFs: details only. The file itself is checked separately. */
+/** Uploaded videos, PDFs and image sets: details only. The files themselves are checked separately. */
 export const materialSchema = z
   .object({
-    content_type: z.enum(["video_file", "pdf"], { message: "Choose a video or a PDF." }),
+    content_type: z.enum(["video_file", "pdf", "images"], { message: "Choose a video, a PDF or images." }),
     title: z.string().trim().min(3, "Title must be 3–160 characters.").max(160, "Title must be 3–160 characters."),
     description: z.string().max(2000, "Description cannot exceed 2000 characters.").optional().transform(blankToNull),
     topic: z.string().trim().min(2, "Topic must be 2–80 characters.").max(80, "Topic must be 2–80 characters."),
@@ -65,10 +65,10 @@ export const materialSchema = z
   })
   .superRefine((value, ctx) => {
     const kinds = ["lecture_notes", "past_questions", "reference", "practice", "other"];
-    if (value.content_type === "pdf" && (!value.material_kind || !kinds.includes(value.material_kind))) {
-      ctx.addIssue({ code: "custom", path: ["material_kind"], message: "Choose what kind of PDF this is." });
+    if (value.content_type !== "video_file" && (!value.material_kind || !kinds.includes(value.material_kind))) {
+      ctx.addIssue({ code: "custom", path: ["material_kind"], message: value.content_type === "pdf" ? "Choose what kind of PDF this is." : "Choose what kind of material this is." });
     }
   })
-  .transform((value) => ({ ...value, material_kind: value.content_type === "pdf" ? value.material_kind : null }));
+  .transform((value) => ({ ...value, material_kind: value.content_type === "video_file" ? null : value.material_kind }));
 
 export type MaterialInput = z.infer<typeof materialSchema>;

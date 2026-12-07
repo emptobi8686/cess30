@@ -76,4 +76,18 @@ describe("resuming", () => {
     assert.equal(nextZoom(1.1, 1), 1.25);
     assert.equal(nextZoom(1.1, -1), 1);
   });
+  it("handles image sets", () => {
+    const board = { content_type: "images" as const, material_kind: "lecture_notes" as const };
+    const sketches = { content_type: "images" as const, material_kind: "other" as const };
+    const solved = { content_type: "images" as const, material_kind: "past_questions" as const };
+    assert.ok(matchesFeedType(board, "notes"), "image lecture notes are lecture notes");
+    assert.ok(matchesFeedType(board, "images") && matchesFeedType(sketches, "images") && matchesFeedType(solved, "images"));
+    assert.ok(!matchesFeedType(sketches, "videos") && !matchesFeedType(sketches, "pdfs"), "an image set is not a video or a PDF");
+    assert.equal(materialLabel(board), "Lecture notes");
+    assert.equal(materialLabel(sketches), "Images");
+    assert.equal(materialLabel(solved), "Past questions");
+    assert.deepEqual(cardMeta({ ...board, duration_seconds: null, page_count: 6, file_size_bytes: null }), ["6 images"]);
+    assert.deepEqual(cardMeta({ ...board, duration_seconds: null, page_count: 1, file_size_bytes: null }), ["1 image"]);
+    assert.equal(parseFeedType("images"), "images");
+  });
 });

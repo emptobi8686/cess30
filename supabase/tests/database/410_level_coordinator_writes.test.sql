@@ -1,7 +1,7 @@
 -- Decision 0004: a course representative (level_coordinator) runs their own level only.
 begin;
 \ir _helpers.psql
-select plan(28);
+select plan(34);
 
 select tests.create_user('lc-admin@test.local', '{"full_name":"Admin","matric_number":"960000001"}') as adm \gset
 select tests.create_user('lc-rep@test.local', '{"full_name":"Rep Two","matric_number":"960000002"}') as rep \gset
@@ -65,6 +65,25 @@ values ('00000000-0000-0000-0000-0000000d0411', 'Level 200 quest', 'Solve the tu
 select lives_ok($$select public.replace_audiences('quest_audiences', '00000000-0000-0000-0000-0000000d0411', '[{"audience_kind":"level","level_code":"200"}]')$$, 'rep targets a level-200 quest');
 select throws_ok($$select public.replace_audiences('quest_audiences', '00000000-0000-0000-0000-0000000d0411', '[{"audience_kind":"level","level_code":"300"}]')$$, 'P0001', 'You cannot target that audience.', 'rep cannot target level 300');
 select throws_ok($$select public.replace_audiences('quest_audiences', '00000000-0000-0000-0000-0000000d0412', '[{"audience_kind":"level","level_code":"200"}]')$$, 'P0001', 'You cannot change who sees this.', 'rep cannot retarget a level-300 quest');
+
+-- Creating from the app (the bug a course rep hit). The manage checks look the new row up, and
+-- in the INSERT statement itself they cannot see it yet, so reading it back (RETURNING) is
+-- refused. The app sends its own id and does not read the row back.
+select throws_ok($$insert into public.announcements (title, content, scope, created_by, is_published)
+  values ('Read back', 'Body', 'level', auth.uid(), false) returning id$$,
+  '42501', null, 'a rep announcement insert that reads the row back is refused, so the app sends the id instead');
+select lives_ok($$insert into public.announcements (id, title, content, scope, created_by, updated_by, is_published)
+  values ('00000000-0000-0000-0000-00000000a412', 'Lab moved', 'The lab is in LT2.', 'level', auth.uid(), auth.uid(), false)$$,
+  'a rep creates an announcement the way the app does');
+select lives_ok($$select public.replace_audiences('announcement_audiences', '00000000-0000-0000-0000-00000000a412', '[{"audience_kind":"level","level_code":"200"}]')$$,
+  'the rep targets level 200');
+select lives_ok($$update public.announcements set is_published = true, published_at = now() where id = '00000000-0000-0000-0000-00000000a412'$$,
+  'the rep publishes it');
+select is((select is_published from public.announcements where id = '00000000-0000-0000-0000-00000000a412'), true,
+  'the rep announcement is published');
+select throws_ok($$insert into public.quests (title, description, xp_reward, is_active, created_by)
+  values ('Read back', 'A quest read back after insert.', 10, false, auth.uid()) returning id$$,
+  '42501', null, 'a rep quest insert that reads the row back is refused, so the app sends the id instead');
 
 -- Quest review: own level, never own submission.
 select id as q200 from public.quests where title = 'Level 200 quest' \gset

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { hasSeededSupabase, signIn } from "./support/auth";
 import { makePdf } from "./support/pdf";
+import { makePng } from "./support/png";
 
 // W4: an admin appoints Carl Carryover (level 300) as a tutor. A tutor writes their own
 // tutorials and reaches nothing else in the workspace; trust to publish is a separate, logged step.
@@ -112,6 +113,76 @@ test.describe("Tutor Studio uploads", () => {
     await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(other.getByText("Beam deflection notes (e2e)")).toHaveCount(0);
     await expect(other.getByRole("img", { name: /Page \d+ of/ })).toHaveCount(0);
+  });
+
+  test("a tutor uploads an image set, reorders it, publishes it, and students page through it", async ({ browser }, info) => {
+    test.skip(info.project.name !== "chromium-desktop", "state-changing journey runs on one project");
+    test.setTimeout(120_000);
+
+    // Carl was allowed to publish directly in the PDF test above.
+    const tutor = await browser.newPage();
+    await signIn(tutor, "carry@e2e.test");
+    await tutor.goto("/admin/tutorials/new");
+    await tutor.getByRole("link", { name: /Upload images/ }).click();
+
+    // Picked out of order and with one file that is not an image: sorted by name, the odd one left out.
+    await tutor.getByLabel("Image files").setInputFiles([
+      { name: "board-2.png", mimeType: "image/png", buffer: makePng(40, 30, [0, 120, 200]) },
+      { name: "board-1.png", mimeType: "image/png", buffer: makePng(40, 30, [200, 40, 40]) },
+      { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not an image") },
+    ]);
+    const queued = tutor.getByRole("list", { name: "Images to upload" });
+    await expect(queued.getByRole("img")).toHaveCount(2);
+    await expect(queued.getByRole("img").first()).toHaveAccessibleName("Image 1: board-1.png");
+    await expect(tutor.getByText("notes.txt: Choose JPG, PNG or WebP images.")).toBeVisible();
+
+    await tutor.getByLabel("Title").fill("Levelling board notes (e2e)");
+    await tutor.getByLabel("Topic").fill("Levelling");
+    await tutor.getByLabel("Target").selectOption("300");
+    await tutor.getByRole("button", { name: "Add", exact: true }).click();
+    await tutor.getByRole("button", { name: "Upload as draft" }).click();
+    await expect(tutor.getByText("Uploaded and checked.")).toBeVisible({ timeout: 30_000 });
+    await expect(tutor.getByText("Lecture notes · 2 images")).toBeVisible();
+
+    // Add a third image, then move it to the front.
+    await tutor.getByLabel("Choose more images").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: makePng(30, 40, [20, 160, 60]) });
+    await tutor.getByRole("button", { name: "Add image", exact: true }).click();
+    await expect(tutor.getByRole("status").filter({ hasText: "Image added and checked." })).toBeVisible({ timeout: 30_000 });
+    await expect(tutor.getByText("Lecture notes · 3 images")).toBeVisible();
+    await tutor.getByRole("button", { name: "Move image 3 earlier" }).click();
+    await expect(tutor.getByRole("status").filter({ hasText: "Image moved to position 2." })).toBeVisible();
+    await tutor.getByRole("button", { name: "Move image 2 earlier" }).click();
+    await expect(tutor.getByRole("status").filter({ hasText: "Image moved to position 1." })).toBeVisible();
+
+    await tutor.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(tutor.getByRole("status").filter({ hasText: "Published." })).toBeVisible();
+    await expect(tutor.getByRole("button", { name: /Remove image/ })).toHaveCount(0);
+    const id = /\/admin\/tutorials\/([0-9a-f-]{36})/.exec(tutor.url())?.[1];
+    expect(id).toBeTruthy();
+
+    // Carl is also a level-300 student: the set is under Images and opens in the image viewer.
+    await tutor.goto("/tutorials?type=images");
+    await expect(tutor.getByRole("link", { name: "Levelling board notes (e2e)" })).toBeVisible();
+    await tutor.goto(`/tutorials/${id}`);
+    const viewer = tutor.getByRole("region", { name: "Levelling board notes (e2e) (images)" });
+    const shown = viewer.getByRole("img", { name: /image \d+ of 3/ });
+    await expect(shown).toHaveAccessibleName("Levelling board notes (e2e), image 1 of 3");
+    // The moved image (30 x 40, portrait) now comes first.
+    await expect.poll(() => shown.evaluate((img: HTMLImageElement) => (img.complete && img.naturalWidth > 0 ? img.naturalHeight > img.naturalWidth : null)),
+      { timeout: 15_000 }).toBe(true);
+    await viewer.getByRole("button", { name: "Next image" }).click();
+    await expect(shown).toHaveAccessibleName("Levelling board notes (e2e), image 2 of 3");
+    await expect(viewer.getByRole("link", { name: "Download image 2" })).toBeVisible();
+    await tutor.waitForTimeout(2500); // the place is saved 1.5 s after turning
+    await tutor.reload();
+    await expect(viewer.getByRole("img", { name: /image \d+ of 3/ })).toHaveAccessibleName("Levelling board notes (e2e), image 2 of 3");
+
+    // A level-200 student cannot open it.
+    const other = await browser.newPage();
+    await signIn(other, "placed@e2e.test");
+    await other.goto(`/tutorials/${id}`);
+    await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(other.getByText("Levelling board notes (e2e)")).toHaveCount(0);
   });
 });
 
