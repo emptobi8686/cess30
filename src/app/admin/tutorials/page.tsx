@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { audienceBadge } from "@/features/audiences/schema";
 import { getOpenTutorialReports, getTutorialAdminList, getTutorialEngagement } from "@/features/tutorials/queries";
 import { engagementLabel, workspaceTabs } from "@/features/tutorials/workspace";
+import { materialLabel } from "@/features/tutorials/materials";
 import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
 import { ResolveTutorialReport } from "./_components/review-forms";
 
@@ -24,9 +25,9 @@ export default async function AdminTutorialsPage(props: PageProps<"/admin/tutori
       <div className="space-y-6">
         <PageHeader eyebrow={access.isStaff ? "Admin · Tutorials" : "Workspace · Tutorials"} title="Tutorials"
           description={access.isStaff
-            ? "Curated videos for each level. Someone other than the creator reviews each one before students see it."
+            ? "Videos, lecture notes and PDFs for each level. Appointed tutors publish directly; other contributions are reviewed first."
             : access.canAuthorTutorials
-              ? `Your tutorials for level ${access.tutorLevels.join(", ")}. Someone else reviews each one before students see it.`
+              ? `Your tutorials for level ${access.tutorLevels.join(", ")}: upload videos and PDFs or paste links, then publish when ready.`
               : `Tutorials waiting for review at level ${access.reviewerLevels.join(", ")}. You can review, not edit, and never your own.`} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Tutorial queues" className="flex flex-wrap gap-2 text-sm">
@@ -37,7 +38,7 @@ export default async function AdminTutorialsPage(props: PageProps<"/admin/tutori
               </Link>
             ))}
           </nav>
-          {access.canAuthorTutorials ? <ButtonLink href="/admin/tutorials/new">New tutorial</ButtonLink> : null}
+          {access.canAuthorTutorials ? <ButtonLink href="/admin/tutorials/new">Add material</ButtonLink> : null}
         </div>
         {tab === "reported" ? (
           reports.length === 0 ? <p className="text-sm text-muted-foreground">No open reports.</p> : (
@@ -58,7 +59,9 @@ export default async function AdminTutorialsPage(props: PageProps<"/admin/tutori
               <li key={t.id} className="px-4 py-3">
                 <Link href={`/admin/tutorials/${t.id}`} className="font-medium hover:underline">{t.title}</Link>
                 <p className="text-xs text-muted-foreground">
-                  {t.topic} · {audienceBadge(t.tutorial_audiences)} · review: {t.review_status.replace("_", " ")}
+                  {materialLabel(t)} · {t.topic} · {audienceBadge(t.tutorial_audiences)} · {t.status.replace("_", " ")}
+                  {t.upload_status === "pending" ? " · file not uploaded yet" : t.upload_status === "failed" ? ` · upload failed${t.upload_error ? `: ${t.upload_error}` : ""}` : ""}
+                  {t.status === "in_review" || t.review_status !== "pending" ? ` · review: ${t.review_status.replace("_", " ")}` : ""}
 {t.link_status !== "ok" && t.link_status !== "unchecked" ? ` · link: ${t.link_status.replace("_", " ")}` : ""}
                   {engagementLabel(engagement.get(t.id)) ? ` · ${engagementLabel(engagement.get(t.id))}` : ""}
                 </p>

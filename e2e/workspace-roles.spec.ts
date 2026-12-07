@@ -59,7 +59,7 @@ test.describe("tutorial reviewers (W5)", () => {
     await signIn(reviewer, "verified@e2e.test");
     await reviewer.goto("/admin/tutorials");
     await expect(reviewer.getByRole("link", { name: "Review queue" })).toBeVisible();
-    await expect(reviewer.getByRole("link", { name: "New tutorial" })).toHaveCount(0);
+    await expect(reviewer.getByRole("link", { name: "Add material" })).toHaveCount(0);
     await expect(reviewer.getByRole("link", { name: "Drafts" })).toHaveCount(0);
     await reviewer.goto("/admin");
     await expect(reviewer).toHaveURL(/\/access-denied/);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { tutorialSchema } from "../schema";
+import { describe, it, test } from "node:test";
+import { materialSchema, tutorialSchema } from "../schema";
 
 const base = {
   title: "Shear force diagrams",
@@ -34,4 +34,22 @@ test("non-allow-listed or look-alike URLs are rejected", () => {
 test("duration is entered in minutes and stored in seconds", () => {
   const r = tutorialSchema.safeParse({ ...base, duration_minutes: "12" });
   assert.equal(r.success && r.data.duration_seconds, 720);
+});
+
+describe("materialSchema", () => {
+  const material = { title: "Beam notes", topic: "Beams", level_code: "200" };
+  it("needs a kind for PDFs and drops it for videos", () => {
+    assert.equal(materialSchema.safeParse({ ...material, content_type: "pdf" }).success, false);
+    const pdf = materialSchema.parse({ ...material, content_type: "pdf", material_kind: "lecture_notes", allow_download: "on" });
+    assert.equal(pdf.material_kind, "lecture_notes");
+    assert.equal(pdf.allow_download, true);
+    assert.deepEqual(pdf.learning_objectives, []);
+    const video = materialSchema.parse({ ...material, content_type: "video_file", material_kind: "lecture_notes" });
+    assert.equal(video.material_kind, null);
+    assert.equal(video.allow_download, false);
+  });
+  it("refuses links and unknown kinds", () => {
+    assert.equal(materialSchema.safeParse({ ...material, content_type: "video_link" }).success, false);
+    assert.equal(materialSchema.safeParse({ ...material, content_type: "pdf", material_kind: "memes" }).success, false);
+  });
 });

@@ -2,7 +2,7 @@
 -- gate, file access, tutor notifications and the rollback.
 begin;
 \ir _helpers.psql
-select plan(33);
+select plan(34);
 
 select tests.create_user('tm-admin@test.local', '{"full_name":"Admin","matric_number":"977000001"}') as adm \gset
 select tests.create_user('tm-tutor@test.local', '{"full_name":"Tutor One","matric_number":"977000002"}') as tut \gset
@@ -134,6 +134,8 @@ select is((select count(*)::int from public.notifications where user_id = :'tut'
   and title = 'Your tutorial was taken down' and message like '%Copyright complaint%'), 1, 'the tutor is told why it was taken down');
 select tests.authenticate_as(:'tut');
 update public.tutorials set status = 'archived' where id = '00000000-0000-0000-0000-00000000b770';
+select lives_ok($$update public.tutorials set status = 'draft' where id = '00000000-0000-0000-0000-00000000b770'$$,
+  'a withdrawn material can go back to drafts');
 select tests.as_postgres();
 select is((select count(*)::int from public.notifications where user_id = :'tut' and source_id = '00000000-0000-0000-0000-00000000b770'), 0,
   'no notification for the tutor''s own changes');

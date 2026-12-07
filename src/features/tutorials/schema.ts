@@ -43,3 +43,32 @@ export const tutorialSchema = z
   }));
 
 export type TutorialInput = z.infer<typeof tutorialSchema>;
+
+/** Uploaded videos and PDFs: details only. The file itself is checked separately. */
+export const materialSchema = z
+  .object({
+    content_type: z.enum(["video_file", "pdf"], { message: "Choose a video or a PDF." }),
+    title: z.string().trim().min(3, "Title must be 3–160 characters.").max(160, "Title must be 3–160 characters."),
+    description: z.string().max(2000, "Description cannot exceed 2000 characters.").optional().transform(blankToNull),
+    topic: z.string().trim().min(2, "Topic must be 2–80 characters.").max(80, "Topic must be 2–80 characters."),
+    learning_objectives: z
+      .string()
+      .optional()
+      .transform((v) => (v ?? "").split("\n").map((s) => s.trim()).filter(Boolean))
+      .pipe(z.array(z.string().min(5, "Each learning objective needs 5–200 characters.").max(200, "Each learning objective needs 5–200 characters."))
+        .max(8, "Use at most 8 learning objectives.")),
+    material_kind: z.string().optional().transform(blankToNull),
+    allow_download: z.string().optional().transform((v) => v === "on" || v === "true"),
+    course_id: z.string().optional().transform(blankToNull),
+    level_code: z.string().optional().transform(blankToNull)
+      .refine((v) => v === null || (LEVEL_CODES as readonly string[]).includes(v), "Choose a valid level."),
+  })
+  .superRefine((value, ctx) => {
+    const kinds = ["lecture_notes", "past_questions", "reference", "practice", "other"];
+    if (value.content_type === "pdf" && (!value.material_kind || !kinds.includes(value.material_kind))) {
+      ctx.addIssue({ code: "custom", path: ["material_kind"], message: "Choose what kind of PDF this is." });
+    }
+  })
+  .transform((value) => ({ ...value, material_kind: value.content_type === "pdf" ? value.material_kind : null }));
+
+export type MaterialInput = z.infer<typeof materialSchema>;

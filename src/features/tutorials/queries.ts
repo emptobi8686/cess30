@@ -74,6 +74,8 @@ export async function getTutorialAdminList(tab: string): Promise<TutorialRow[]> 
   const access = await requireTutorialAuthor();
   let query = supabase.from("tutorials").select(TUTORIAL_SELECT).order("created_at", { ascending: false });
   if (tab === "links") query = query.in("link_status", ["broken", "unavailable_embed"]);
+  else if (tab === "mine") query = query.eq("created_by", access.userId).neq("status", "removed");
+  else if (tab === "failed") query = query.eq("upload_status", "failed");
   else query = query.eq("status", tab);
   if (!access.isAdmin) {
     const { data: ids } = await supabase.rpc("managed_tutorial_ids");

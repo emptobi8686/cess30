@@ -17,14 +17,14 @@ test.describe("tutors (W4)", () => {
     await admin.getByLabel("Level").selectOption("300");
     await admin.getByLabel("Reason", { exact: true }).fill("Strong in structures; tutoring level 300");
     await admin.getByRole("button", { name: "Grant" }).click();
-    await expect(admin.getByText("Tutor for level 300 appointed.")).toBeVisible();
+    await expect(admin.getByText("Tutor for level 300 appointed. They publish directly to level 300.")).toBeVisible();
 
     const tutor = await browser.newPage();
     await signIn(tutor, "carry@e2e.test");
     await tutor.goto("/admin/tutorials");
     await expect(tutor.getByText("Workspace · Tutorials")).toBeVisible();
     await expect(tutor.getByText("Your tutorials for level 300")).toBeVisible();
-    await expect(tutor.getByRole("link", { name: "New tutorial" })).toBeVisible();
+    await expect(tutor.getByRole("link", { name: "Add material" })).toBeVisible();
     await expect(tutor.getByRole("link", { name: /^Reported/ })).toHaveCount(0);
     await expect(tutor.getByRole("link", { name: "Announcements" })).toHaveCount(0);
     await tutor.goto("/admin");
@@ -34,13 +34,14 @@ test.describe("tutors (W4)", () => {
 
     await admin.reload();
     const row = admin.getByRole("listitem").filter({ hasText: "Carl Carryover" }).filter({ hasText: "Tutor" });
-    await expect(row.getByText("reviewed before publishing")).toBeVisible();
-    await row.getByText("Trust to publish without review").click();
-    await row.getByLabel("Why (recorded)").fill("Ten accurate tutorials this term");
-    await row.getByRole("button", { name: "Trust Carl Carryover" }).click();
-    await expect(admin.getByText("Trusted to publish without review.")).toBeVisible();
+    // Tutors publish directly by default; an administrator can still require review for one tutor.
+    await expect(row.getByText("publishes directly")).toBeVisible();
+    await row.getByText("Require review for this tutor").click();
+    await row.getByLabel("Why (recorded)").fill("Accuracy concerns raised by students");
+    await row.getByRole("button", { name: "Require review for Carl Carryover" }).click();
+    await expect(admin.getByText("Their tutorials need review again.")).toBeVisible();
     await admin.reload();
-    await expect(admin.getByRole("listitem").filter({ hasText: "Carl Carryover" }).getByText("publishes without review")).toBeVisible();
+    await expect(admin.getByRole("listitem").filter({ hasText: "Carl Carryover" }).getByText("needs review before publishing")).toBeVisible();
   });
 });
 

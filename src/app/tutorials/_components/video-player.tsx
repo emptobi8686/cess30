@@ -12,7 +12,9 @@ const SAVE_EVERY_MS = 15_000;
  * whenever playback pauses, ends or the page is closed, and resumes from it next time.
  * The file is delivered exactly as uploaded: there is one quality, not several.
  */
-export function VideoPlayer({ tutorialId, src, title, lastPosition }: { tutorialId: string; src: string; title: string; lastPosition: number | null }) {
+export function VideoPlayer({ tutorialId, src, title, lastPosition, trackProgress = true }: {
+  tutorialId: string; src: string; title: string; lastPosition: number | null; trackProgress?: boolean;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
   const lastSave = useRef(0);
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +25,7 @@ export function VideoPlayer({ tutorialId, src, title, lastPosition }: { tutorial
     if (!video) return;
     const save = (force: boolean) => {
       const now = Date.now();
+      if (!trackProgress) return;
       if (!force && now - lastSave.current < SAVE_EVERY_MS) return;
       if (!Number.isFinite(video.duration) || video.duration <= 0 || video.currentTime <= 0) return;
       lastSave.current = now;
@@ -50,7 +53,7 @@ export function VideoPlayer({ tutorialId, src, title, lastPosition }: { tutorial
       video.removeEventListener("error", onError);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [tutorialId, lastPosition]);
+  }, [tutorialId, lastPosition, trackProgress]);
 
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 

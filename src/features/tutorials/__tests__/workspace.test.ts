@@ -33,12 +33,12 @@ describe("engagement", () => {
 describe("workspaceTabs", () => {
   const keys = (a: { isStaff: boolean; canAuthorTutorials: boolean; canReviewTutorials: boolean }) => workspaceTabs(a).map((t) => t.key);
   it("tutors get their own queues, not reviews or reports", () => {
-    assert.deepEqual(keys({ isStaff: false, canAuthorTutorials: true, canReviewTutorials: false }), ["draft", "in_review", "published", "links"]);
+    assert.deepEqual(keys({ isStaff: false, canAuthorTutorials: true, canReviewTutorials: false }), ["mine", "draft", "in_review", "published", "failed", "links"]);
   });
   it("reviewers get only the review queue", () => {
     assert.deepEqual(keys({ isStaff: false, canAuthorTutorials: false, canReviewTutorials: true }), ["review"]);
   });
   it("staff get everything", () => {
-    assert.equal(keys({ isStaff: true, canAuthorTutorials: true, canReviewTutorials: true }).length, 6);
+    assert.equal(keys({ isStaff: true, canAuthorTutorials: true, canReviewTutorials: true }).length, 8);
   });
 });

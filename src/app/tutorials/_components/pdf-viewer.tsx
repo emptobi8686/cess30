@@ -14,8 +14,10 @@ type Status = "loading" | "ready" | "error";
  * chunks (HTTP range requests), so a long document opens without downloading all of it first.
  * PDF.js parses the file in a Web Worker, off the main thread, so the page stays responsive.
  */
-export function PdfViewer({ tutorialId, src, downloadUrl, title, lastPage }: {
+export function PdfViewer({ tutorialId, src, downloadUrl, title, lastPage, trackProgress = true }: {
   tutorialId: string; src: string; downloadUrl: string | null; title: string; lastPage: number | null;
+  /** False in Tutor Studio previews: a tutor checking their upload is not reading progress. */
+  trackProgress?: boolean;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -98,10 +100,10 @@ export function PdfViewer({ tutorialId, src, downloadUrl, title, lastPage }: {
 
   // Remember the page, a moment after the student stops turning pages.
   useEffect(() => {
-    if (!doc) return;
+    if (!doc || !trackProgress) return;
     const timer = window.setTimeout(() => { void recordPdfPageAction(tutorialId, page, doc.numPages); }, 1500);
     return () => window.clearTimeout(timer);
-  }, [doc, page, tutorialId]);
+  }, [doc, page, tutorialId, trackProgress]);
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === frame.current?.parentElement);

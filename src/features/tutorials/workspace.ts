@@ -29,10 +29,12 @@ export function engagementMap(rows: Array<{ tutorial_id: string; saves: number; 
 }
 
 export const WORKSPACE_TABS = [
+  { key: "mine", label: "My materials", need: "author" },
   { key: "draft", label: "Drafts", need: "author" },
-  { key: "in_review", label: "In review", need: "author" },
-  { key: "review", label: "Review queue", need: "reviewer" },
+  { key: "in_review", label: "Pending review", need: "author" },
   { key: "published", label: "Published", need: "author" },
+  { key: "failed", label: "Upload problems", need: "author" },
+  { key: "review", label: "Review queue", need: "reviewer" },
   { key: "reported", label: "Reported", need: "staff" },
   { key: "links", label: "Link problems", need: "author" },
 ] as const;

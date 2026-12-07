@@ -25,6 +25,7 @@ const SAFE = [
   "You can only publish to your own level.",
   "AI-generated tutorials always need an independent review.",
   "Only drafts and tutorials in review can be published.",
+  "Finish uploading the file before publishing.",
 ];
 const message = (error: { message?: string } | null, fallback: string) =>
   error?.message && SAFE.includes(error.message) ? error.message : fallback;
@@ -186,7 +187,10 @@ export async function publishTutorialAction(_p: ActionState, fd: FormData) {
   return setStatus(fd, { status: "published" }, "Published.", "The tutorial could not be published.");
 }
 export async function archiveTutorialAction(_p: ActionState, fd: FormData) {
-  return setStatus(fd, { status: "archived" }, "Archived. Hidden from students.", "The tutorial could not be archived.");
+  return setStatus(fd, { status: "archived" }, "Withdrawn. Hidden from students.", "The tutorial could not be withdrawn.");
+}
+export async function moveToDraftAction(_p: ActionState, fd: FormData) {
+  return setStatus(fd, { status: "draft" }, "Back in drafts.", "The tutorial could not be moved to drafts.");
 }
 export async function removeTutorialAction(_p: ActionState, fd: FormData) {
   const reason = String(fd.get("reason") ?? "").trim();

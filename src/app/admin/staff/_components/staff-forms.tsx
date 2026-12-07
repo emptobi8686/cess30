@@ -74,16 +74,16 @@ export function TutorPublishingForm({ assignmentId, name, mayPublish }: { assign
   const reasonId = `publishing-${assignmentId}`;
   return (
     <details className="w-full rounded-lg border border-border/60 px-3 py-2 text-xs sm:w-auto">
-      <summary className="cursor-pointer text-primary">{mayPublish ? "Require review again" : "Trust to publish without review"}</summary>
+      <summary className="cursor-pointer text-primary">{mayPublish ? "Require review for this tutor" : "Allow direct publishing"}</summary>
       <form action={action} className="mt-2 flex flex-wrap items-end gap-2">
         <input type="hidden" name="assignmentId" value={assignmentId} />
         <input type="hidden" name="mayPublish" value={mayPublish ? "false" : "true"} />
         <div className="space-y-1">
           <Label htmlFor={reasonId}>Why (recorded)</Label>
           <Input id={reasonId} name="reason" minLength={8} maxLength={300} required className="h-8 max-w-56"
-            placeholder={mayPublish ? "e.g. Accuracy concerns raised" : "e.g. Ten accurate tutorials this term"} />
+            placeholder={mayPublish ? "e.g. Accuracy concerns raised" : "e.g. Restoring the department default"} />
         </div>
-        <Button type="submit" size="sm" variant="outline" disabled={pending} aria-label={`${mayPublish ? "Require review for" : "Trust"} ${name}`}>Save</Button>
+        <Button type="submit" size="sm" variant="outline" disabled={pending} aria-label={`${mayPublish ? "Require review for" : "Allow direct publishing for"} ${name}`}>Save</Button>
         <FormStatus state={state} />
       </form>
     </details>
