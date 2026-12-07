@@ -14,6 +14,10 @@ type Thumb = { id: string; url: string };
 /**
  * The images of an unpublished set, in order, with controls to move or remove each one and to
  * add more. Every change goes through the server, which checks the tutor manages the set.
+ *
+ * Moves and removals show at once (the list does not wait for the server and then jump, which
+ * could put a different image under the tutor's next click); if the server refuses, the list
+ * goes back to how it was. The controls stay disabled until the server has answered.
  */
 export function ImageSetEditor({ tutorialId, images }: { tutorialId: string; images: Thumb[] }) {
   const router = useRouter();
@@ -23,16 +27,40 @@ export function ImageSetEditor({ tutorialId, images }: { tutorialId: string; ima
   const [adding, setAdding] = useState<File[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
   const [pickerKey, setPickerKey] = useState(0);
-  const remaining = IMAGE_MAX_COUNT - images.length;
   const busy = pending || progress !== null;
 
-  const run = (work: () => Promise<{ ok: boolean; error?: string }>, done: string) => {
+  // The order on screen. Follows the server's list whenever it changes and nothing is in flight.
+  const serverKey = images.map((i) => i.id).join(",");
+  const [order, setOrder] = useState(images);
+  const [syncedKey, setSyncedKey] = useState(serverKey);
+  if (!pending && serverKey !== syncedKey) {
+    setSyncedKey(serverKey);
+    setOrder(images);
+  }
+  const remaining = IMAGE_MAX_COUNT - order.length;
+
+  /** Show `next` now, ask the server, and go back to the current list if it refuses. */
+  const change = (next: Thumb[], work: () => Promise<{ ok: boolean; error?: string }>, done: string) => {
+    const before = order;
     setError(null);
     setStatus(null);
+    setOrder(next);
+    // The action revalidates this page, so the server's new list arrives with its answer.
     startTransition(async () => {
       const result = await work();
-      if (result.ok) { setStatus(done); router.refresh(); } else setError(result.error ?? "That did not work. Try again.");
+      if (result.ok) setStatus(done);
+      else { setOrder(before); setError(result.error ?? "That did not work. Try again."); }
     });
+  };
+
+  const move = (index: number, direction: -1 | 1) => {
+    const next = [...order];
+    [next[index], next[index + direction]] = [next[index + direction], next[index]];
+    change(next, () => moveImageAction(tutorialId, order[index].id, direction), `Image moved to position ${index + direction + 1}.`);
+  };
+
+  const remove = (index: number) => {
+    change(order.filter((_, i) => i !== index), () => removeImageAction(tutorialId, order[index].id), "Image removed.");
   };
 
   const add = async () => {
@@ -52,9 +80,9 @@ export function ImageSetEditor({ tutorialId, images }: { tutorialId: string; ima
 
   return (
     <div className="space-y-4">
-      {images.length > 0 ? (
+      {order.length > 0 ? (
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Images in this set">
-          {images.map((img, index) => (
+          {order.map((img, index) => (
             <li key={img.id} className="space-y-1">
               <div className="relative overflow-hidden rounded border bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -63,15 +91,15 @@ export function ImageSetEditor({ tutorialId, images }: { tutorialId: string; ima
               </div>
               <div className="flex justify-center gap-1">
                 <Button type="button" size="icon-sm" variant="ghost" aria-label={`Move image ${index + 1} earlier`} disabled={busy || index === 0}
-                  onClick={() => run(() => moveImageAction(tutorialId, img.id, -1), `Image moved to position ${index}.`)}>
+                  onClick={() => move(index, -1)}>
                   <ArrowUp className="h-4 w-4" />
                 </Button>
-                <Button type="button" size="icon-sm" variant="ghost" aria-label={`Move image ${index + 1} later`} disabled={busy || index === images.length - 1}
-                  onClick={() => run(() => moveImageAction(tutorialId, img.id, 1), `Image moved to position ${index + 2}.`)}>
+                <Button type="button" size="icon-sm" variant="ghost" aria-label={`Move image ${index + 1} later`} disabled={busy || index === order.length - 1}
+                  onClick={() => move(index, 1)}>
                   <ArrowDown className="h-4 w-4" />
                 </Button>
                 <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove image ${index + 1}`} disabled={busy}
-                  onClick={() => run(() => removeImageAction(tutorialId, img.id), "Image removed.")}>
+                  onClick={() => remove(index)}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </div>
