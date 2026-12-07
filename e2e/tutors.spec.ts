@@ -145,8 +145,8 @@ test.describe("Tutor Studio uploads", () => {
     await expect(tutor.getByText("Lecture notes · 2 images")).toBeVisible();
 
     // Add a third image, then move it to the front.
-    await tutor.getByLabel("Add images").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: makePng(30, 40, [20, 160, 60]) });
-    await tutor.getByRole("button", { name: "Add image" }).click();
+    await tutor.getByLabel("Choose more images").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: makePng(30, 40, [20, 160, 60]) });
+    await tutor.getByRole("button", { name: "Add image", exact: true }).click();
     await expect(tutor.getByRole("status").filter({ hasText: "Image added and checked." })).toBeVisible({ timeout: 30_000 });
     await expect(tutor.getByText("Lecture notes · 3 images")).toBeVisible();
     await tutor.getByRole("button", { name: "Move image 3 earlier" }).click();

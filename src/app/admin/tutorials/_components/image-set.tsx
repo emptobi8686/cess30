@@ -81,7 +81,7 @@ export function ImageSetEditor({ tutorialId, images }: { tutorialId: string; ima
       ) : null}
       {remaining > 0 ? (
         <div className="space-y-2">
-          <ImagesPicker key={pickerKey} max={remaining} onPick={setAdding} disabled={busy} label="Add images" />
+          <ImagesPicker key={pickerKey} max={remaining} onPick={setAdding} disabled={busy} label="Choose more images" />
           <Button type="button" variant="outline" disabled={busy || adding.length === 0} onClick={() => void add()}>
             {progress ? "Uploading…" : adding.length > 1 ? `Add ${adding.length} images` : "Add image"}
           </Button>
