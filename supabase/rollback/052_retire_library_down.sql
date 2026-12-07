@@ -3,7 +3,7 @@
 -- the 051 policy rewrite to the recreated policies. The tables come back EMPTY: re-insert the
 -- archived rows from docs/archive/library-export.json by hand if they are wanted.
 
--- From 039_library.sql (tables, functions, policies; the bucket was never dropped).
+-- From 039_library.sql (tables, functions and policies).
 -- Migration 039: Private academic library (P8, department-expansion/04).
 --
 -- Metadata lives in library_* tables; who sees a resource is a set of audience rows (the
@@ -379,6 +379,19 @@ grant execute on function
   public.managed_library_resource_ids(), public.search_library(text, uuid, text, text, uuid, integer, integer)
 to authenticated, service_role;
 
+
+-- The 'library' bucket, deleted separately on 2026-12-07 with the owner's approval (from 039).
+-- Private bucket; deliberately no storage.objects policies (service role only).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('library', 'library', false, 26214400, array[
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/msword',
+  'image/png', 'image/jpeg', 'text/plain'
+])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 -- From 047_tutor_capability.sql.
 create or replace function public.replace_audiences(p_table text, p_owner uuid, p_rows jsonb)
