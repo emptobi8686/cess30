@@ -22,22 +22,22 @@ export function MaterialCard({ t, ctx }: { t: TutorialRow; ctx: CardContext }) {
   const Icon = video ? PlayCircle : FileText;
 
   return (
-    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/40">
-      <div className="relative aspect-video w-full bg-muted">
+    <li className="group relative flex min-w-0 flex-row overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/40 sm:flex-col">
+      <div className="relative aspect-video w-28 shrink-0 self-start bg-muted sm:w-full">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-            <Icon className="h-10 w-10" aria-hidden />
+            <Icon className="h-6 w-6 sm:h-10 sm:w-10" aria-hidden />
           </div>
         )}
-        <div className="absolute left-2 top-2 flex gap-1">
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
+        <div className="flex gap-1">
           <Badge variant="secondary">{materialLabel(t)}</Badge>
           {isNew(t.published_at, ctx.now) ? <Badge>New</Badge> : null}
         </div>
-      </div>
-      <div className="flex flex-1 flex-col gap-1 p-3">
         <Link href={`/tutorials/${t.id}`} className="line-clamp-2 font-medium after:absolute after:inset-0 group-hover:underline">
           {t.title}
         </Link>

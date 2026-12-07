@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { hasSeededSupabase, signIn } from "./support/auth";
+import { makePdf } from "./support/pdf";
 
 // W4: an admin appoints Carl Carryover (level 300) as a tutor. A tutor writes their own
 // tutorials and reaches nothing else in the workspace; trust to publish is a separate, logged step.
@@ -42,6 +43,71 @@ test.describe("tutors (W4)", () => {
     await expect(admin.getByText("Their tutorials need review again.")).toBeVisible();
     await admin.reload();
     await expect(admin.getByRole("listitem").filter({ hasText: "Carl Carryover" }).getByText("needs review before publishing")).toBeVisible();
+  });
+});
+
+// Tutor Studio: Carl (appointed above) uploads lecture notes and publishes them directly; a level-300
+// student reads them in the PDF viewer and the page is remembered. Runs after the appointment test.
+test.describe("Tutor Studio uploads", () => {
+  test.skip(!hasSeededSupabase, "requires the seeded Supabase stack (E2E_SUPABASE=1)");
+  test.skip(process.env.NEXT_PUBLIC_FEATURE_TUTORIALS !== "true", "Tutorials are switched off (NEXT_PUBLIC_FEATURE_TUTORIALS)");
+
+  test("a tutor uploads a PDF, publishes it, and students at that level read it in the app", async ({ browser }, info) => {
+    test.skip(info.project.name !== "chromium-desktop", "state-changing journey runs on one project");
+    test.setTimeout(120_000);
+
+    // The appointment test switched Carl to review; restore the department default.
+    const admin = await browser.newPage();
+    await signIn(admin, "admin@e2e.test");
+    await admin.goto("/admin/staff?q=900000007");
+    const row = admin.getByRole("listitem").filter({ hasText: "Carl Carryover" }).filter({ hasText: "Tutor" });
+    await row.getByText("Allow direct publishing").click();
+    await row.getByLabel("Why (recorded)").fill("Restoring the department default");
+    await row.getByRole("button", { name: "Allow direct publishing for Carl Carryover" }).click();
+    await expect(admin.getByText("Allowed to publish directly.")).toBeVisible();
+
+    const tutor = await browser.newPage();
+    await signIn(tutor, "carry@e2e.test");
+    await tutor.goto("/admin/tutorials");
+    await tutor.getByRole("link", { name: "Add material" }).click();
+    // No R2 in CI: video upload is offered as unavailable, not broken.
+    await expect(tutor.getByText("Not available yet: video storage is still being set up.")).toBeVisible();
+    await tutor.getByRole("link", { name: /Upload a PDF/ }).click();
+
+    await tutor.getByLabel("PDF file").setInputFiles({ name: "beam-notes.pdf", mimeType: "application/pdf", buffer: makePdf(3) });
+    await expect(tutor.getByText(/^3 pages/)).toBeVisible();
+    await tutor.getByLabel("Title").fill("Beam deflection notes (e2e)");
+    await tutor.getByLabel("Topic").fill("Beams");
+    await tutor.getByLabel("Target").selectOption("300");
+    await tutor.getByRole("button", { name: "Add", exact: true }).click();
+    await tutor.getByRole("button", { name: "Upload as draft" }).click();
+    await expect(tutor.getByText("Uploaded and checked.")).toBeVisible({ timeout: 30_000 });
+    await expect(tutor.getByText("Lecture notes · 3 pages")).toBeVisible();
+
+    await tutor.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(tutor.getByText("Published.", { exact: false })).toBeVisible();
+    const url = tutor.url();
+    const id = /\/admin\/tutorials\/([0-9a-f-]{36})/.exec(url)?.[1];
+    expect(id).toBeTruthy();
+
+    // Carl is also a level-300 student: the material is in his feed under Lecture notes.
+    await tutor.goto("/tutorials?type=notes");
+    await expect(tutor.getByRole("link", { name: "Beam deflection notes (e2e)" })).toBeVisible();
+    await tutor.goto(`/tutorials/${id}`);
+    const viewer = tutor.getByRole("region", { name: /Beam deflection notes \(e2e\) \(PDF\)/ });
+    await expect(viewer.getByText("of 3")).toBeVisible({ timeout: 30_000 });
+    await viewer.getByRole("button", { name: "Next page" }).click();
+    await expect(viewer.getByRole("img", { name: "Page 2 of 3" })).toBeVisible();
+    await expect(viewer.getByRole("link", { name: "Download PDF" })).toBeVisible();
+    await tutor.waitForTimeout(2500); // the page is saved 1.5 s after turning
+    await tutor.reload();
+    await expect(tutor.getByRole("img", { name: "Page 2 of 3" })).toBeVisible({ timeout: 30_000 });
+
+    // A level-200 student cannot open it.
+    const other = await browser.newPage();
+    await signIn(other, "placed@e2e.test");
+    const res = await other.goto(`/tutorials/${id}`);
+    expect(res?.status()).toBe(404);
   });
 });
 
