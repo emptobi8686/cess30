@@ -14,6 +14,7 @@ import {
   LogOut,
   PlayCircle,
   Settings,
+  ShieldCheck,
   TrendingUp,
   UserRound,
 } from "lucide-react";
@@ -197,6 +198,10 @@ function ProfileMenu({
         <DropdownMenuItem className="gap-2" render={<Link href="/settings/report" />}>
           <Flag className="h-4 w-4" aria-hidden />
           Report a problem
+        </DropdownMenuItem>
+        <DropdownMenuItem className="gap-2" render={<Link href="/privacy" />}>
+          <ShieldCheck className="h-4 w-4" aria-hidden />
+          Privacy
         </DropdownMenuItem>
         {workspace ? (
           <>

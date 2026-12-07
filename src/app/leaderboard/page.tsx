@@ -13,6 +13,8 @@ import { requireUserSession } from "@/lib/supabase/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import type { LeaderboardEntry } from "@/types";
+import { DEFAULT_LEADERBOARD_DISPLAY, parseLeaderboardDisplay } from "@/features/quests/leaderboard-display";
+import { LeaderboardDisplayForm } from "./_components/leaderboard-display-form";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,14 @@ export default async function LeaderboardPage(props: PageProps<"/leaderboard">) 
     .select("full_name, avatar_url")
     .eq("id", user.id)
     .maybeSingle();
+
+  // Read separately so the page still renders if the setting cannot be read.
+  const { data: displayRow } = await supabase
+    .from("profiles")
+    .select("leaderboard_display")
+    .eq("id", user.id)
+    .maybeSingle();
+  const display = parseLeaderboardDisplay(displayRow?.leaderboard_display) ?? DEFAULT_LEADERBOARD_DISPLAY;
 
   let entries: LeaderboardEntry[] | null = null;
   try {
@@ -85,6 +95,15 @@ export default async function LeaderboardPage(props: PageProps<"/leaderboard">) 
               <p className="text-3xl font-semibold tabular-nums">{myEntry ? `#${myEntry.rank}` : "—"}</p>
             </div>
             <XpBeam totalXp={mySummary?.total_xp ?? 0} questsCompleted={mySummary?.quests_completed ?? 0} />
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/80 bg-card" data-testid="leaderboard-display">
+          <CardHeader>
+            <CardTitle className="text-base">Your name on the leaderboard</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <LeaderboardDisplayForm current={display} />
           </CardContent>
         </Card>
 

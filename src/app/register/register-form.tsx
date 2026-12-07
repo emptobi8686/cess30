@@ -272,6 +272,9 @@ export function RegisterForm() {
                   Sign in
                 </Link>
               </div>
+              <p className="text-xs text-muted-foreground">
+                <Link href="/privacy" className="hover:underline">How BLUEPRINT uses your information</Link>
+              </p>
             </div>
           </form>
         </CardContent>

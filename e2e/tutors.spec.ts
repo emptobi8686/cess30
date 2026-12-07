@@ -23,6 +23,7 @@ test.describe("tutors (W4)", () => {
     await signIn(tutor, "carry@e2e.test");
     await tutor.goto("/admin/tutorials");
     await expect(tutor.getByText("Workspace · Tutorials")).toBeVisible();
+    await expect(tutor.getByText("Your tutorials for level 300")).toBeVisible();
     await expect(tutor.getByRole("link", { name: "New tutorial" })).toBeVisible();
     await expect(tutor.getByRole("link", { name: /^Reported/ })).toHaveCount(0);
     await expect(tutor.getByRole("link", { name: "Announcements" })).toHaveCount(0);
