@@ -81,6 +81,12 @@ export default function PrivacyPage() {
         <p className="text-sm text-muted-foreground">
           BLUEPRINT runs on Vercel, and its database and file storage are provided by Supabase.
         </p>
+        <p className="text-sm text-muted-foreground">
+          When a tutor asks for AI study aids from a PDF they uploaded, that PDF is sent to Google Gemini to draft practice
+          questions and flashcards. Only the tutor&apos;s course material is sent: no student&apos;s name, matric number,
+          email address, answers or progress is ever sent. Drafts are seen only by the people who manage the material until
+          they approve them.
+        </p>
       </section>
 
       <section aria-labelledby="retention" className="space-y-2" data-testid="privacy-placeholder">

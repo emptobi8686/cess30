@@ -8,6 +8,7 @@
 | `VAPID_PRIVATE_KEY` / `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Host environment | – | – | OPEN, rotate if any doubt (rotating invalidates existing push subscriptions) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Host environment (server-only) | – | – | OPEN, confirm never exposed |
 | Google OAuth client secret | Supabase Auth provider settings | – | – | OPEN, confirm never exposed |
+| `GEMINI_API_KEY` | Vercel `cess30` (Production only), server-only | – | – | Not created yet. Rotate in Google AI Studio / Google Cloud, update Vercel, redeploy. Never in frontend code or chat. |
 
 ## Procedure: `CRON_SECRET`
 

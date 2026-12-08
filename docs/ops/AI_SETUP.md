@@ -1,0 +1,69 @@
+# AI study aids: setup
+
+Tutors can ask BLUEPRINT to draft practice questions (CBT) and flashcards from a PDF they uploaded.
+Google Gemini writes the drafts; nothing reaches students until a tutor approves it.
+
+Until the steps below are done, the feature stays hidden: the PDF form shows no AI checkboxes,
+and the scheduler route records "not configured" and does nothing.
+
+## How it works
+
+1. A tutor uploads a PDF with **Make practice questions and flashcards with AI** ticked (or clicks
+   **Make study aids** on the material's **Study aids** page). The database queues an *outline* job.
+2. Every two minutes `pg_cron` calls `/api/cron/ai-jobs`, which runs at most two jobs.
+   - Outline: a PDF of 60 pages or fewer becomes one chapter that is drafted straight away. A longer
+     PDF is split into chapters (each at most 60 pages); the tutor chooses which ones to draft.
+   - Chapter: Gemini reads those pages and returns key ideas, questions and flashcards. Every item is
+     checked (length limits, exactly one correct option, page inside the chapter); bad items are dropped.
+3. Questions that involve a calculation are marked **Check this answer** and are never approved by
+   **Approve chapter**: the tutor approves them one by one.
+4. Failed calls retry after 5 and 10 minutes; after the third failure the job shows a short reason
+   ("The AI service did not respond.", "The AI returned nothing usable." or "The file could not be read.").
+5. A **daily limit** (default 40 jobs, `AI_DAILY_JOB_LIMIT`) caps cost. Further jobs wait for the next day.
+
+**Source only** materials (for example a textbook chapter) are read by the AI but can never be
+published, so students only ever see the approved study aids.
+
+## What is sent to Google
+
+Only the PDF the tutor chose and the instructions for the drafts. No student data is sent. Uploaded
+files are held by Gemini for about 48 hours and reused while more than an hour remains.
+
+Use the **paid tier** (a Google Cloud project with billing turned on). On the unpaid tier Google may
+use what is sent to improve its products; on the paid tier it does not.
+
+## Owner steps (in order)
+
+1. **Approve and apply migration 055** (`supabase/migrations/055_ai_study_aids.sql`). It adds two
+   `tutorials` columns that default to `false`, six new `ai_*` tables with row-level security, and the
+   job functions. It changes no existing rows. Rollback: `supabase/rollback/055_ai_study_aids_down.sql`
+   (it refuses to run once approved study aids exist, so they are never lost silently).
+2. **Create a Gemini API key** in Google AI Studio, on a project with billing enabled.
+3. **Add to Vercel** (project `cess30`, *Production* only, never in chat or in code):
+   - `GEMINI_API_KEY`: the key.
+   - `GEMINI_MODEL`: the Gemini model to use (there is no built-in default on purpose; choose a
+     current model that accepts PDF input and JSON output).
+   - optional `AI_DAILY_JOB_LIMIT` (whole number; default 40).
+   Then redeploy.
+4. **Schedule the worker:** run `supabase/schedule_ai_jobs.sql` in the Supabase SQL editor. It uses the
+   same Vault secrets as the notifications job.
+5. **Check:** after a few minutes,
+   `select finished_at, ok, details, error from scheduler_runs where job = 'ai_jobs' order by finished_at desc limit 5;`
+   shows runs with `ok = true`. Then upload a short PDF and open its **Study aids** page.
+
+To pause it: `select cron.unschedule('blueprint-ai-jobs');` (re-create it from the script later).
+Removing `GEMINI_API_KEY` also stops it safely: runs are recorded as not configured.
+
+## Technical notes
+
+- SDK: `@google/genai` 3.6.1 (pinned). Confirmed from its bundled type definitions: `ai.files.upload`
+  takes a `Blob` plus `config.mimeType` and returns a file with `name`, `uri`, `expirationTime` and
+  `state` (`PROCESSING`, `ACTIVE` or `FAILED`); `ai.files.get({ name })` polls it;
+  `ai.models.generateContent` takes `config.responseMimeType = "application/json"` and
+  `config.responseJsonSchema`; the reply is `response.text`, and token counts are
+  `usageMetadata.promptTokenCount` and `candidatesTokenCount`.
+- The file URI is stored in `ai_sources.gemini_file_name`.
+- Tests use a fake provider (`AI_FAKE_PROVIDER=1`, ignored on Vercel) that answers from
+  `e2e/fixtures/ai-fake.json`.
+- Code: `src/lib/ai/` (provider), `src/features/ai-study/` (worker, checks, review),
+  `src/app/api/cron/ai-jobs/route.ts`, `src/app/admin/tutorials/[id]/study-aids/`.
