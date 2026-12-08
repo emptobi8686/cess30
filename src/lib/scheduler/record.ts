@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
-export type SchedulerJob = "notifications" | "tutorial_links";
+export type SchedulerJob = "notifications" | "tutorial_links" | "ai_jobs";
 
 /**
  * Records one scheduler run for the admin overview. Never throws: a failure to record must
