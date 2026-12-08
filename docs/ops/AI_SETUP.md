@@ -19,7 +19,7 @@ and the scheduler route records "not configured" and does nothing.
    **Approve chapter**: the tutor approves them one by one.
 4. Failed calls retry after 5 and 10 minutes; after the third failure the job shows a short reason
    ("The AI service did not respond.", "The AI returned nothing usable." or "The file could not be read.").
-5. A **daily limit** (default 40 jobs, `AI_DAILY_JOB_LIMIT`) caps cost. Further jobs wait for the next day.
+5. A **daily limit** (default 40 jobs, `AI_DAILY_JOB_LIMIT`) caps cost: it counts jobs started in the last 24 hours, and further jobs wait until that count drops.
 
 **Source only** materials (for example a textbook chapter) are read by the AI but can never be
 published, so students only ever see the approved study aids.
