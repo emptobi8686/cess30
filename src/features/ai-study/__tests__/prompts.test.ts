@@ -62,7 +62,7 @@ describe("JSON schemas for the model", () => {
   it("require every field and use only simple types", () => {
     const text = JSON.stringify([outlineJsonSchema, chapterJsonSchema]);
     assert.doesNotMatch(text, /anyOf|oneOf|allOf/);
-    const q = (chapterJsonSchema as { properties: { questions: { items: { required: string[] } } } }).properties.questions.items;
+    const q = (chapterJsonSchema as unknown as { properties: { questions: { items: { required: string[] } } } }).properties.questions.items;
     assert.deepEqual([...q.required].sort(), Object.keys(question).sort());
   });
 });
