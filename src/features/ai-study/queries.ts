@@ -7,7 +7,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
  * shows them only to people who can manage the material.
  */
 
-export type JobState = { status: "queued" | "running" | "succeeded" | "failed" | "cancelled"; error: string | null };
+import type { JobState } from "./labels";
+export type { JobState };
 export type ChapterView = {
   id: string;
   position: number;

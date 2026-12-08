@@ -7,7 +7,8 @@ import { getStudyAids } from "@/features/ai-study/queries";
 import { getTutorialAdmin } from "@/features/tutorials/queries";
 import { aiAvailable } from "@/lib/ai/ai-config";
 import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
-import { AutoRefresh, ChapterPicker, StartButton, jobLabel } from "./_components/chapter-picker";
+import { jobLabel } from "@/features/ai-study/labels";
+import { AutoRefresh, ChapterPicker, StartButton } from "./_components/chapter-picker";
 import { FlashcardReview } from "./_components/flashcard-review";
 import { QuestionReview } from "./_components/question-review";
 

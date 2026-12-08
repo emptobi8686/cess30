@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { approveChapterDraftsAction, chooseChaptersAction, startStudyAidsAction } from "@/features/ai-study/actions";
-import type { ChapterView, JobState } from "@/features/ai-study/queries";
+import type { ChapterView } from "@/features/ai-study/queries";
+import { jobLabel } from "@/features/ai-study/labels";
 
 const REFRESH_MS = 15_000;
 
@@ -41,15 +42,6 @@ export function StartButton({ tutorialId, label = "Make study aids" }: { tutoria
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
     </div>
   );
-}
-
-export function jobLabel(job: JobState | null, drafts: number): string | null {
-  if (!job) return null;
-  if (job.status === "queued") return "Waiting";
-  if (job.status === "running") return "Working";
-  if (job.status === "failed") return `Failed: ${job.error ?? "Something went wrong."}`;
-  if (job.status === "succeeded") return drafts > 0 ? "Ready to review" : "Reviewed";
-  return null;
 }
 
 export function ChapterPicker({ tutorialId, chapters }: { tutorialId: string; chapters: ChapterView[] }) {
