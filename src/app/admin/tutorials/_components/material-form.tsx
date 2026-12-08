@@ -159,7 +159,32 @@ function Progress({ value, label }: { value: number; label: string }) {
   );
 }
 
-function DetailsFields({ kind, tutorial, courses }: { kind: UploadKind; tutorial?: TutorialRow; courses: Array<{ id: string; label: string; level: string }> }) {
+/** The material's AI settings, or null when study aids are not set up (the checkboxes are hidden). */
+export type AiFormSettings = { enabled: boolean; sourceOnly: boolean } | null;
+
+function AiFields({ ai }: { ai: NonNullable<AiFormSettings> }) {
+  return (
+    <fieldset className="space-y-2 rounded-md border border-border p-3">
+      <legend className="px-1 text-sm font-medium">Study aids</legend>
+      <input type="hidden" name="ai_fields" value="1" />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="ai_enabled" defaultChecked={ai.enabled} className="h-4 w-4" />
+        Make practice questions and flashcards with AI
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="ai_source_only" defaultChecked={ai.sourceOnly} className="h-4 w-4" />
+        Source only: students never see this file
+      </label>
+      <p className="text-xs text-muted-foreground">
+        The file is sent to Google Gemini to create drafts. Only you and other managers see the drafts until you approve them.
+      </p>
+    </fieldset>
+  );
+}
+
+function DetailsFields({ kind, tutorial, courses, ai = null }: {
+  kind: UploadKind; tutorial?: TutorialRow; courses: Array<{ id: string; label: string; level: string }>; ai?: AiFormSettings;
+}) {
   const { isAdmin } = useStaffAccess();
   const levels = useTutorialLevels();
   return (
@@ -211,13 +236,14 @@ function DetailsFields({ kind, tutorial, courses }: { kind: UploadKind; tutorial
           {kind === "pdf" ? "Students may download this PDF" : "Students may download these images"}
         </label>
       ) : null}
+      {kind === "pdf" && ai ? <AiFields ai={ai} /> : null}
       <AudiencePicker name="audiences" id="mf-audience" levels={levels} defaultValue={toAudienceInputs(tutorial?.tutorial_audiences)} />
     </>
   );
 }
 
 /** New upload: details and file together. Saves a draft first, so a failed upload can be retried. */
-export function NewMaterialForm({ kind, courses }: { kind: UploadKind; courses: Array<{ id: string; label: string; level: string }> }) {
+export function NewMaterialForm({ kind, courses, ai = null }: { kind: UploadKind; courses: Array<{ id: string; label: string; level: string }>; ai?: AiFormSettings }) {
   const router = useRouter();
   const [picked, setPicked] = useState<Picked>(null);
   const [images, setImages] = useState<File[]>([]);
@@ -253,7 +279,7 @@ export function NewMaterialForm({ kind, courses }: { kind: UploadKind; courses: 
           ? <ImagesPicker max={IMAGE_MAX_COUNT} onPick={setImages} disabled={busy} />
           : <FilePicker kind={kind} onPick={setPicked} disabled={busy} />}
       </div>
-      <DetailsFields kind={kind} courses={courses} />
+      <DetailsFields kind={kind} courses={courses} ai={ai} />
       {progress !== null ? <Progress value={progress} label={progressLabel} /> : null}
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" disabled={busy}>{busy ? "Uploading…" : "Upload as draft"}</Button>
@@ -262,13 +288,13 @@ export function NewMaterialForm({ kind, courses }: { kind: UploadKind; courses: 
   );
 }
 
-export function EditMaterialForm({ tutorial, courses }: { tutorial: TutorialRow; courses: Array<{ id: string; label: string; level: string }> }) {
+export function EditMaterialForm({ tutorial, courses, ai = null }: { tutorial: TutorialRow; courses: Array<{ id: string; label: string; level: string }>; ai?: AiFormSettings }) {
   const [state, action, pending] = useActionState(updateMaterialAction, IDLE_ACTION_STATE);
   const kind: UploadKind = tutorial.content_type === "pdf" ? "pdf" : tutorial.content_type === "images" ? "image" : "video_file";
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="tutorialId" value={tutorial.id} />
-      <DetailsFields kind={kind} tutorial={tutorial} courses={courses} />
+      <DetailsFields kind={kind} tutorial={tutorial} courses={courses} ai={ai} />
       <Button type="submit" disabled={pending}>Save details</Button>
       <FormStatus state={state} />
     </form>

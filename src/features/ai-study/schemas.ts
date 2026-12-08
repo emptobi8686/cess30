@@ -19,19 +19,26 @@ export type OutlineChapter = z.infer<typeof outlineChapterSchema>;
 
 export const conceptItemSchema = z.object({ name: text(200), summary: text(1000), source_page: page });
 
-export const questionItemSchema = z
-  .object({
-    stem: text(1000),
-    options: z.array(text(300)).min(2).max(6),
-    correct_index: z.number().int().min(0),
-    explanation: text(1500),
-    difficulty: z.enum(["easy", "medium", "hard"]),
-    source_page: page,
-    involves_calculation: z.boolean(),
-  })
-  .refine((q) => q.correct_index < q.options.length, { message: "The correct answer must be one of the options." });
+const questionFields = {
+  stem: text(1000),
+  options: z.array(text(300)).min(2).max(6),
+  correct_index: z.number().int().min(0),
+  explanation: text(1500),
+  difficulty: z.enum(["easy", "medium", "hard"]),
+};
+const answerInOptions = { message: "The correct answer must be one of the options." };
 
-export const flashcardItemSchema = z.object({ front: text(300), back: text(1000), source_page: page });
+export const questionItemSchema = z
+  .object({ ...questionFields, source_page: page, involves_calculation: z.boolean() })
+  .refine((q) => q.correct_index < q.options.length, answerInOptions);
+
+/** What a reviewer may change on a question. */
+export const questionEditSchema = z.object(questionFields).refine((q) => q.correct_index < q.options.length, answerInOptions);
+
+const flashcardFields = { front: text(300), back: text(1000) };
+export const flashcardItemSchema = z.object({ ...flashcardFields, source_page: page });
+/** What a reviewer may change on a flashcard. */
+export const flashcardEditSchema = z.object(flashcardFields);
 
 export const chapterSchema = z.object({
   concepts: z.array(conceptItemSchema),

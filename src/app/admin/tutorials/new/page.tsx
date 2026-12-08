@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { getAudienceOptions } from "@/features/audiences/server";
 import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
 import { r2Config } from "@/lib/storage/r2";
+import { aiAvailable } from "@/lib/ai/ai-config";
 import { NewMaterialForm } from "../_components/material-form";
 import { TutorialForm } from "../_components/tutorial-form";
 
@@ -57,7 +58,7 @@ export default async function NewTutorialPage(props: PageProps<"/admin/tutorials
         ) : (
           <Card><CardContent className="py-6">
             {type === "link" ? <TutorialForm courses={courses} />
-              : type === "pdf" ? <NewMaterialForm kind="pdf" courses={courses} />
+              : type === "pdf" ? <NewMaterialForm kind="pdf" courses={courses} ai={aiAvailable() ? { enabled: true, sourceOnly: false } : null} />
                 : type === "images" ? <NewMaterialForm kind="image" courses={courses} />
                 : videoReady ? <NewMaterialForm kind="video_file" courses={courses} />
                   : <p className="text-sm text-muted-foreground">Video uploads are not set up yet. Paste a video link instead.</p>}

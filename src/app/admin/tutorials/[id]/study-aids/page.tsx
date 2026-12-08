@@ -1,0 +1,110 @@
+import { notFound } from "next/navigation";
+import { AdminShell } from "@/components/shared/admin-shell";
+import { PageHeader } from "@/components/shared/page-header";
+import { ButtonLink } from "@/components/ui/button-link";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getStudyAids } from "@/features/ai-study/queries";
+import { getTutorialAdmin } from "@/features/tutorials/queries";
+import { aiAvailable } from "@/lib/ai/ai-config";
+import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
+import { AutoRefresh, ChapterPicker, StartButton, jobLabel } from "./_components/chapter-picker";
+import { FlashcardReview } from "./_components/flashcard-review";
+import { QuestionReview } from "./_components/question-review";
+
+export const dynamic = "force-dynamic";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function plural(n: number, word: string) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+export default async function StudyAidsPage(props: PageProps<"/admin/tutorials/[id]/study-aids">) {
+  const { id } = await props.params;
+  if (!UUID.test(id)) notFound();
+  await requireTutorialAuthorPage();
+  const detail = await getTutorialAdmin(id);
+  if (!detail || !detail.canEdit) notFound();
+  const t = detail.tutorial;
+  const aids = t.content_type === "pdf" ? await getStudyAids(id) : null;
+  const available = aiAvailable();
+
+  const back = <ButtonLink href={`/admin/tutorials/${id}`} variant="outline" size="sm">Back to the material</ButtonLink>;
+  const shell = (body: React.ReactNode) => (
+    <AdminShell currentLabel="Tutorials">
+      <div className="space-y-6">
+        <PageHeader eyebrow="Tutor Studio · Study aids" title={t.title}
+          description="Practice questions and flashcards drafted by AI from this PDF. Students see only what you approve." />
+        {back}
+        {body}
+      </div>
+    </AdminShell>
+  );
+
+  if (t.content_type !== "pdf") return shell(<p className="text-sm text-muted-foreground">Study aids can only be made from PDFs.</p>);
+  if (!aids) return shell(<p className="text-sm text-muted-foreground">Study aids are not available yet.</p>);
+
+  const waiting = `${plural(aids.questions.length, "question")} and ${plural(aids.flashcards.length, "flashcard")} waiting for review`;
+  const outlineStatus = jobLabel(aids.outline, 0);
+  const notStarted = !aids.outline && aids.chapters.length === 0;
+
+  return shell(
+    <>
+      <AutoRefresh active={aids.active} />
+      <p className="text-sm font-medium" data-testid="ai-summary">{waiting}</p>
+      {aids.approved.questions + aids.approved.flashcards > 0 ? (
+        <p className="text-sm text-muted-foreground">Approved so far: {plural(aids.approved.questions, "question")} and {plural(aids.approved.flashcards, "flashcard")}.</p>
+      ) : null}
+      {aids.sourceOnly ? <p className="text-sm text-muted-foreground">Source only: students never see this file, only the study aids you approve.</p> : null}
+
+      <Card>
+        <CardHeader className="pb-3"><CardTitle className="text-base">Chapters</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          {t.upload_status !== "uploaded" ? (
+            <p className="text-muted-foreground">Upload the PDF first.</p>
+          ) : notStarted ? (
+            available ? (
+              <>
+                <p className="text-muted-foreground">The file is sent to Google Gemini to create drafts. Only you and other managers see the drafts until you approve them.</p>
+                <StartButton tutorialId={id} />
+              </>
+            ) : (
+              <p className="text-muted-foreground">AI study aids are not set up on this site yet.</p>
+            )
+          ) : aids.chapters.length === 0 ? (
+            aids.outline?.status === "failed" ? (
+              <>
+                <p role="alert" className="text-destructive">{outlineStatus}</p>
+                {available ? <StartButton tutorialId={id} label="Try again" /> : null}
+              </>
+            ) : (
+              <p role="status" className="text-muted-foreground">Finding chapters…</p>
+            )
+          ) : (
+            <>
+              <p className="text-muted-foreground">Choose the chapters to make questions and flashcards for. Each chapter is drafted separately.</p>
+              <ChapterPicker tutorialId={id} chapters={aids.chapters} />
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {aids.questions.length > 0 ? (
+        <Card>
+          <CardHeader className="pb-3"><CardTitle className="text-base">Questions to review</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            {aids.questions.map((q) => <QuestionReview key={q.id} question={q} />)}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {aids.flashcards.length > 0 ? (
+        <Card>
+          <CardHeader className="pb-3"><CardTitle className="text-base">Flashcards to review</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            {aids.flashcards.map((f) => <FlashcardReview key={f.id} card={f} />)}
+          </CardContent>
+        </Card>
+      ) : null}
+    </>,
+  );
+}

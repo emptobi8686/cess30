@@ -59,3 +59,8 @@ export function parseModelJson(text: string | undefined): unknown {
     throw new Error("AiBadResponse");
   }
 }
+
+/** Whether study aids can run at all in this environment (same rule as chooseAiClient). */
+export function aiAvailable(env: Env = process.env): boolean {
+  return (env.AI_FAKE_PROVIDER === "1" && !env.VERCEL) || aiConfig(env) !== null;
+}
