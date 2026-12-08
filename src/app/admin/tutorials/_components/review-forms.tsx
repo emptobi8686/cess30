@@ -35,6 +35,7 @@ export function TutorialStatusControls({
   reviewStatus,
   canRemove = true,
   canSelfPublish = false,
+  sourceOnly = false,
 }: {
   id: string;
   status: string;
@@ -43,9 +44,14 @@ export function TutorialStatusControls({
   canRemove?: boolean;
   /** A trusted tutor's own draft at their level. */
   canSelfPublish?: boolean;
+  /** A study-aids source file: the database refuses to publish it, so publishing is not offered. */
+  sourceOnly?: boolean;
 }) {
   const [removeState, remove, removing] = useActionState(removeTutorialAction, IDLE_ACTION_STATE);
   if (status === "removed") return <p className="text-sm text-muted-foreground">Removed.</p>;
+  if (sourceOnly && status !== "published") {
+    return <p className="text-sm text-muted-foreground">Source only: this file is never published to students. Only the study aids you approve are.</p>;
+  }
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">

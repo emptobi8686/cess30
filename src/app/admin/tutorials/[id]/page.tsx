@@ -43,7 +43,8 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
   const canReplace = canEdit && upload && t.status !== "published" && t.status !== "removed";
   const imageSet = t.content_type === "images";
   // Study aids: only for PDFs, only where they are set up and the database has the AI columns.
-  const ai = canEdit && t.content_type === "pdf" && aiAvailable() ? await getAiSettings(t.id) : null;
+  const aiSettings = canEdit && t.content_type === "pdf" ? await getAiSettings(t.id) : null;
+  const ai = aiAvailable() ? aiSettings : null;
   return (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
@@ -128,6 +129,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
                 reviewStatus={t.review_status}
                 canRemove={access.isStaff}
                 canSelfPublish={canOfferSelfPublish(t, userId, trustedLevels)}
+                sourceOnly={aiSettings?.sourceOnly ?? false}
               /></CardContent>
             </Card> : null}
           </div>

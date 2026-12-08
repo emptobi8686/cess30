@@ -1,0 +1,294 @@
+{
+  "outline": {
+    "chapters": [
+      {
+        "title": "Soil consistency",
+        "first_page": 1,
+        "last_page": 3
+      }
+    ]
+  },
+  "chapter": {
+    "concepts": [
+      {
+        "name": "Atterberg limits",
+        "summary": "Water contents at which soil changes state.",
+        "source_page": 1
+      }
+    ],
+    "questions": [
+      {
+        "stem": "Which statement about the liquid limit is correct? (e2e 1)",
+        "options": [
+          "It describes the liquid limit",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the liquid limit.",
+        "difficulty": "easy",
+        "source_page": 1,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the plastic limit is correct? (e2e 2)",
+        "options": [
+          "It describes the plastic limit",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the plastic limit.",
+        "difficulty": "medium",
+        "source_page": 2,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the shrinkage limit is correct? (e2e 3)",
+        "options": [
+          "It describes the shrinkage limit",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the shrinkage limit.",
+        "difficulty": "hard",
+        "source_page": 3,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the plasticity index is correct? (e2e 4)",
+        "options": [
+          "It describes the plasticity index",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the plasticity index.",
+        "difficulty": "easy",
+        "source_page": 1,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the consistency index is correct? (e2e 5)",
+        "options": [
+          "It describes the consistency index",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the consistency index.",
+        "difficulty": "medium",
+        "source_page": 2,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the liquidity index is correct? (e2e 6)",
+        "options": [
+          "It describes the liquidity index",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the liquidity index.",
+        "difficulty": "hard",
+        "source_page": 3,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the activity of clay is correct? (e2e 7)",
+        "options": [
+          "It describes the activity of clay",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the activity of clay.",
+        "difficulty": "easy",
+        "source_page": 1,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the flow curve is correct? (e2e 8)",
+        "options": [
+          "It describes the flow curve",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the flow curve.",
+        "difficulty": "medium",
+        "source_page": 2,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the Casagrande cup is correct? (e2e 9)",
+        "options": [
+          "It describes the Casagrande cup",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the Casagrande cup.",
+        "difficulty": "hard",
+        "source_page": 3,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the cone penetrometer is correct? (e2e 10)",
+        "options": [
+          "It describes the cone penetrometer",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the cone penetrometer.",
+        "difficulty": "easy",
+        "source_page": 1,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the soil classification is correct? (e2e 11)",
+        "options": [
+          "It describes the soil classification",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the soil classification.",
+        "difficulty": "medium",
+        "source_page": 2,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the USCS group symbol is correct? (e2e 12)",
+        "options": [
+          "It describes the USCS group symbol",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the USCS group symbol.",
+        "difficulty": "hard",
+        "source_page": 3,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Which statement about the AASHTO group index is correct? (e2e 13)",
+        "options": [
+          "It describes the AASHTO group index",
+          "It measures grain colour",
+          "It is a unit of force",
+          "It applies only to rock"
+        ],
+        "correct_index": 0,
+        "explanation": "Only the first option describes the AASHTO group index.",
+        "difficulty": "easy",
+        "source_page": 1,
+        "involves_calculation": false
+      },
+      {
+        "stem": "Calculate the plasticity index when LL = 52% and PL = 24%.",
+        "options": [
+          "28%",
+          "76%",
+          "24%",
+          "52%"
+        ],
+        "correct_index": 0,
+        "explanation": "PI = LL - PL = 52 - 24 = 28%.",
+        "difficulty": "easy",
+        "source_page": 2,
+        "involves_calculation": true
+      },
+      {
+        "stem": "Calculate the liquidity index when w = 40%, LL = 50% and PL = 20%.",
+        "options": [
+          "0.67",
+          "0.33",
+          "1.50",
+          "0.80"
+        ],
+        "correct_index": 0,
+        "explanation": "LI = (w - PL) / (LL - PL) = 20 / 30 = 0.67.",
+        "difficulty": "medium",
+        "source_page": 3,
+        "involves_calculation": true
+      }
+    ],
+    "flashcards": [
+      {
+        "front": "Term 1: liquid limit",
+        "back": "Definition of the liquid limit from the notes.",
+        "source_page": 1
+      },
+      {
+        "front": "Term 2: plastic limit",
+        "back": "Definition of the plastic limit from the notes.",
+        "source_page": 2
+      },
+      {
+        "front": "Term 3: shrinkage limit",
+        "back": "Definition of the shrinkage limit from the notes.",
+        "source_page": 3
+      },
+      {
+        "front": "Term 4: plasticity index",
+        "back": "Definition of the plasticity index from the notes.",
+        "source_page": 1
+      },
+      {
+        "front": "Term 5: consistency index",
+        "back": "Definition of the consistency index from the notes.",
+        "source_page": 2
+      },
+      {
+        "front": "Term 6: liquidity index",
+        "back": "Definition of the liquidity index from the notes.",
+        "source_page": 3
+      },
+      {
+        "front": "Term 7: activity of clay",
+        "back": "Definition of the activity of clay from the notes.",
+        "source_page": 1
+      },
+      {
+        "front": "Term 8: flow curve",
+        "back": "Definition of the flow curve from the notes.",
+        "source_page": 2
+      },
+      {
+        "front": "Term 9: Casagrande cup",
+        "back": "Definition of the Casagrande cup from the notes.",
+        "source_page": 3
+      },
+      {
+        "front": "Term 10: cone penetrometer",
+        "back": "Definition of the cone penetrometer from the notes.",
+        "source_page": 1
+      },
+      {
+        "front": "Term 11: soil classification",
+        "back": "Definition of the soil classification from the notes.",
+        "source_page": 2
+      },
+      {
+        "front": "Term 12: USCS group symbol",
+        "back": "Definition of the USCS group symbol from the notes.",
+        "source_page": 3
+      }
+    ]
+  }
+}

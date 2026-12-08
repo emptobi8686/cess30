@@ -26,6 +26,7 @@ const SAFE = [
   "AI-generated tutorials always need an independent review.",
   "Only drafts and tutorials in review can be published.",
   "Finish uploading the file before publishing.",
+  "Source-only materials cannot be published.",
 ];
 const message = (error: { message?: string } | null, fallback: string) =>
   error?.message && SAFE.includes(error.message) ? error.message : fallback;

@@ -1,0 +1,112 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { hasSeededSupabase, signIn } from "./support/auth";
+import { makePdf } from "./support/pdf";
+
+// AI study aids (phase 1) with the fake AI provider (AI_FAKE_PROVIDER=1): its replies come from
+// e2e/fixtures/ai-fake.json, which holds 15 questions (2 flagged as calculations) and 12 flashcards.
+const CRON = `Bearer ${process.env.CRON_SECRET ?? ""}`;
+const EDITED = "Which statement about the liquid limit is correct? (edited in e2e)";
+
+async function uploadPdf(page: Page, title: string, opts: { sourceOnly?: boolean } = {}): Promise<string> {
+  await page.goto("/admin/tutorials/new?type=pdf");
+  await page.getByLabel("PDF file").setInputFiles({ name: "soil-notes.pdf", mimeType: "application/pdf", buffer: makePdf(3) });
+  await expect(page.getByText(/^3 pages/)).toBeVisible();
+  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Topic").fill("Soil mechanics");
+  await expect(page.getByLabel("Make practice questions and flashcards with AI")).toBeChecked();
+  await expect(page.getByText("The file is sent to Google Gemini to create drafts.")).toBeVisible();
+  if (opts.sourceOnly) await page.getByLabel("Source only: students never see this file").check();
+  await page.getByRole("button", { name: "Upload as draft" }).click();
+  await expect(page.getByText("Uploaded and checked.")).toBeVisible({ timeout: 30_000 });
+  const id = /\/admin\/tutorials\/([0-9a-f-]{36})/.exec(page.url())?.[1];
+  expect(id).toBeTruthy();
+  return id!;
+}
+
+/** Runs the worker the way the scheduler does, until no job is left (other specs may queue jobs too). */
+async function runWorker(request: APIRequestContext) {
+  for (let i = 0; i < 10; i += 1) {
+    const response = await request.post("/api/cron/ai-jobs", { headers: { authorization: CRON } });
+    expect(response.status()).toBe(200);
+    const body = (await response.json()) as Record<string, number>;
+    if (!body.succeeded && !body.failed && !body.retry) return;
+  }
+}
+
+test.describe("study aids (AI, phase 1)", () => {
+  test.skip(!hasSeededSupabase, "requires the seeded Supabase stack (E2E_SUPABASE=1)");
+  test.skip(process.env.NEXT_PUBLIC_FEATURE_TUTORIALS !== "true", "Tutorials are switched off (NEXT_PUBLIC_FEATURE_TUTORIALS)");
+  test.skip(process.env.AI_FAKE_PROVIDER !== "1" || !process.env.CRON_SECRET, "needs the fake AI provider and CRON_SECRET");
+
+  test("the scheduler route refuses calls without the secret", async ({ request }) => {
+    expect((await request.post("/api/cron/ai-jobs")).status()).toBe(401);
+    expect((await request.post("/api/cron/ai-jobs", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
+  });
+
+  test("a tutor gets drafts from a PDF, reviews them, and students never see the drafts", async ({ browser, request }, info) => {
+    test.skip(info.project.name !== "chromium-desktop", "state-changing journey runs on one project");
+    test.setTimeout(180_000);
+
+    const tutor = await browser.newPage();
+    await signIn(tutor, "admin@e2e.test");
+    const id = await uploadPdf(tutor, "Soil consistency notes (AI e2e)");
+
+    await tutor.getByRole("link", { name: "Study aids" }).click();
+    await expect(tutor).toHaveURL(new RegExp(`/admin/tutorials/${id}/study-aids$`));
+    await expect(tutor.getByText("Finding chapters…")).toBeVisible();
+
+    // A 3-page PDF is one chapter, chosen automatically; the worker drafts it.
+    await runWorker(request);
+    await tutor.reload();
+    const chapters = tutor.getByTestId("ai-chapters");
+    await expect(chapters.getByText("Pages 1–3")).toBeVisible();
+    await expect(chapters.getByText("Ready to review")).toBeVisible();
+    await expect(tutor.getByTestId("ai-summary")).toHaveText("15 questions and 12 flashcards waiting for review");
+    await expect(tutor.getByText("Check this answer")).toHaveCount(2);
+
+    // Approve one, reject one, edit one.
+    const plain = tutor.getByTestId("ai-question").filter({ hasNotText: "Check this answer" });
+    await plain.filter({ hasText: "(e2e 2)" }).getByRole("button", { name: "Approve" }).click();
+    await expect(plain.filter({ hasText: "(e2e 2)" })).toHaveCount(0);
+    await plain.filter({ hasText: "(e2e 3)" }).getByRole("button", { name: "Reject" }).click();
+    await expect(plain.filter({ hasText: "(e2e 3)" })).toHaveCount(0);
+    await plain.filter({ hasText: "(e2e 1)" }).getByRole("button", { name: "Edit" }).click();
+    // In edit mode the stem is inside a text box, so find the open form by its fields.
+    await tutor.getByLabel("Question", { exact: true }).fill(EDITED);
+    await tutor.getByRole("button", { name: "Save and approve" }).click();
+    await expect(tutor.getByTestId("ai-question").filter({ hasText: "(e2e 1)" })).toHaveCount(0);
+
+    await tutor.reload();
+    await expect(tutor.getByTestId("ai-summary")).toHaveText("12 questions and 12 flashcards waiting for review");
+    await expect(tutor.getByText("Approved so far: 2 questions and 0 flashcards.")).toBeVisible();
+
+    // The edit was kept (read with the service role, like an operator would).
+    const rows = await request.get(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/ai_questions?select=stem,status&tutorial_id=eq.${id}&status=eq.approved`,
+      { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}` } },
+    );
+    expect((await rows.json()) as Array<{ stem: string }>).toContainEqual({ stem: EDITED, status: "approved" });
+
+    // Approving the chapter leaves the two flagged calculation questions for one-by-one review.
+    await chapters.getByRole("button", { name: "Approve chapter" }).click();
+    await expect(tutor.getByTestId("ai-summary")).toHaveText("2 questions and 0 flashcards waiting for review");
+    await expect(tutor.getByText("Check this answer")).toHaveCount(2);
+
+    // A student cannot open the Study aids page.
+    const student = await browser.newPage();
+    await signIn(student, "placed@e2e.test");
+    await student.goto(`/admin/tutorials/${id}/study-aids`);
+    await expect(student).not.toHaveURL(/study-aids/);
+    await expect(student.getByText("Check this answer")).toHaveCount(0);
+  });
+
+  test("a source-only PDF is never offered for publishing", async ({ browser }, info) => {
+    test.skip(info.project.name !== "chromium-desktop", "state-changing journey runs on one project");
+    test.setTimeout(120_000);
+    const tutor = await browser.newPage();
+    await signIn(tutor, "admin@e2e.test");
+    await uploadPdf(tutor, "Soil textbook chapter (source only, e2e)", { sourceOnly: true });
+    await expect(tutor.getByText("Source only: this file is never published to students.")).toBeVisible();
+    await expect(tutor.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
+  });
+});
