@@ -92,11 +92,20 @@ test.describe("study aids (AI, phase 1)", () => {
     await expect(tutor.getByTestId("ai-summary")).toHaveText("2 questions and 0 flashcards waiting for review");
     await expect(tutor.getByText("Check this answer", { exact: true })).toHaveCount(2);
 
-    // A student cannot open the Study aids page.
+    // People who do not manage the material see nothing. Paula is a level-200 course rep by now
+    // (staff.spec), so she passes the workspace check and gets "Page not found" (the admin pages
+    // stream, so the address stays). Vera is a plain student and is sent away.
+    const rep = await browser.newPage();
+    await signIn(rep, "placed@e2e.test");
+    await rep.goto(`/admin/tutorials/${id}/study-aids`);
+    await expect(rep.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(rep.getByTestId("ai-summary")).toHaveCount(0);
+    await expect(rep.getByText("Check this answer", { exact: true })).toHaveCount(0);
+
     const student = await browser.newPage();
-    await signIn(student, "placed@e2e.test");
+    await signIn(student, "verified@e2e.test");
     await student.goto(`/admin/tutorials/${id}/study-aids`);
-    await expect(student).not.toHaveURL(/study-aids/);
+    await expect(student.getByTestId("ai-summary")).toHaveCount(0);
     await expect(student.getByText("Check this answer", { exact: true })).toHaveCount(0);
   });
 
