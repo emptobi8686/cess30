@@ -59,10 +59,10 @@ test.describe("study aids (AI, phase 1)", () => {
     await runWorker(request);
     await tutor.reload();
     const chapters = tutor.getByTestId("ai-chapters");
-    await expect(chapters.getByText("Pages 1–3")).toBeVisible();
+    await expect(chapters.getByText("Pages 1–3", { exact: true })).toBeVisible();
     await expect(chapters.getByText("Ready to review")).toBeVisible();
     await expect(tutor.getByTestId("ai-summary")).toHaveText("15 questions and 12 flashcards waiting for review");
-    await expect(tutor.getByText("Check this answer")).toHaveCount(2);
+    await expect(tutor.getByText("Check this answer", { exact: true })).toHaveCount(2);
 
     // Approve one, reject one, edit one.
     const plain = tutor.getByTestId("ai-question").filter({ hasNotText: "Check this answer" });
@@ -90,14 +90,14 @@ test.describe("study aids (AI, phase 1)", () => {
     // Approving the chapter leaves the two flagged calculation questions for one-by-one review.
     await chapters.getByRole("button", { name: "Approve chapter" }).click();
     await expect(tutor.getByTestId("ai-summary")).toHaveText("2 questions and 0 flashcards waiting for review");
-    await expect(tutor.getByText("Check this answer")).toHaveCount(2);
+    await expect(tutor.getByText("Check this answer", { exact: true })).toHaveCount(2);
 
     // A student cannot open the Study aids page.
     const student = await browser.newPage();
     await signIn(student, "placed@e2e.test");
     await student.goto(`/admin/tutorials/${id}/study-aids`);
     await expect(student).not.toHaveURL(/study-aids/);
-    await expect(student.getByText("Check this answer")).toHaveCount(0);
+    await expect(student.getByText("Check this answer", { exact: true })).toHaveCount(0);
   });
 
   test("a source-only PDF is never offered for publishing", async ({ browser }, info) => {
