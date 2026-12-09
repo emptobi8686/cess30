@@ -61,7 +61,16 @@ function safeMessage(error: unknown): string {
   return NO_RESPONSE;
 }
 
-export async function runOneAiJob(deps: { store: AiJobStore; ai: AiClient; now?: () => Date; dailyLimit: number }): Promise<RunResult> {
+export type AttemptError = { jobId: string; kind: AiJob["kind"]; attempt: number; error: unknown };
+
+export async function runOneAiJob(deps: {
+  store: AiJobStore;
+  ai: AiClient;
+  now?: () => Date;
+  dailyLimit: number;
+  /** Called for every failed attempt (also those that will be retried), for the server log. */
+  onAttemptError?: (info: AttemptError) => void;
+}): Promise<RunResult> {
   const { store, ai } = deps;
   const now = deps.now ?? (() => new Date());
 
@@ -123,6 +132,7 @@ export async function runOneAiJob(deps: { store: AiJobStore; ai: AiClient; now?:
     await store.finish(job.id, { status: "succeeded", ...usage });
     return { outcome: "succeeded", jobId: job.id };
   } catch (error) {
+    deps.onAttemptError?.({ jobId: job.id, kind: job.kind, attempt: job.attempts, error });
     if (job.attempts < MAX_ATTEMPTS) {
       await store.retry(job.id, new Date(now().getTime() + RETRY_STEP_MS * job.attempts));
       return { outcome: "retry", jobId: job.id };

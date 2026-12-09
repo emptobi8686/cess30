@@ -8,8 +8,11 @@ import { chooseAiClient, fakeAiClient, parseModelJson, type AiClient } from "./a
 const PDF = "application/pdf";
 const UPLOAD_WAIT_MS = 120_000;
 
-function requestFailed(): Error {
-  return new Error("AiRequestFailed");
+/** Keeps Google's error as the cause, and which step failed, for the worker's log. */
+function requestFailed(step: "upload" | "processing" | "generate", cause?: unknown): Error {
+  const error = new Error("AiRequestFailed", { cause }) as Error & { step: string };
+  error.step = step;
+  return error;
 }
 
 export function geminiClient(config: { apiKey: string; model: string }): AiClient {
@@ -28,10 +31,10 @@ export function geminiClient(config: { apiKey: string; model: string }): AiClien
           await new Promise((resolve) => setTimeout(resolve, 3000));
           file = await ai.files.get({ name: file.name });
         }
-      } catch {
-        throw requestFailed();
+      } catch (cause) {
+        throw requestFailed("upload", cause);
       }
-      if (file.state !== "ACTIVE" || !file.uri) throw requestFailed();
+      if (file.state !== "ACTIVE" || !file.uri) throw requestFailed("processing", new Error(`File state ${file.state ?? "unknown"}`));
       const expiresAt = file.expirationTime ? new Date(file.expirationTime) : new Date(Date.now() + 47 * 3600 * 1000);
       return { fileUri: file.uri, expiresAt };
     },
@@ -44,8 +47,8 @@ export function geminiClient(config: { apiKey: string; model: string }): AiClien
           contents: createUserContent([createPartFromUri(fileUri, PDF), prompt]),
           config: { responseMimeType: "application/json", responseJsonSchema: jsonSchema },
         });
-      } catch {
-        throw requestFailed();
+      } catch (cause) {
+        throw requestFailed("generate", cause);
       }
       const json = parseModelJson(response.text);
       const usage = {

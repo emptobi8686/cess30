@@ -237,3 +237,15 @@ describe("runOneAiJob", () => {
     assert.equal(state.chapters.length, 0);
   });
 });
+
+describe("runOneAiJob reports every failed attempt", () => {
+  it("tells the caller why an attempt failed, even when it will retry", async () => {
+    const ch: Stored = { id: "c1", position: 1, title: "A", firstPage: 1, lastPage: 40, selected: true, hasItems: false };
+    const { store } = memoryStore({ job: job({ kind: "chapter", chapter_id: "c1", attempts: 1 }), chapters: [ch] });
+    const seen: Array<{ jobId: string; kind: string; attempt: number; error: unknown }> = [];
+    const result = await runOneAiJob({ store, ai: failing, now: () => NOW, dailyLimit: 40, onAttemptError: (info) => seen.push(info) });
+    assert.equal(result.outcome, "retry");
+    assert.equal(seen.length, 1);
+    assert.deepEqual({ ...seen[0], error: (seen[0].error as Error).message }, { jobId: "job-1", kind: "chapter", attempt: 1, error: "AiRequestFailed" });
+  });
+});

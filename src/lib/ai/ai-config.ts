@@ -64,3 +64,17 @@ export function parseModelJson(text: string | undefined): unknown {
 export function aiAvailable(env: Env = process.env): boolean {
   return (env.AI_FAKE_PROVIDER === "1" && !env.VERCEL) || aiConfig(env) !== null;
 }
+
+/**
+ * A log-safe reason for a failed AI call: which step failed, Google's HTTP status and the start of
+ * its message. API keys are scrubbed; nothing here is shown to users.
+ */
+export function describeAiError(error: unknown): { step: string | null; status: number | null; message: string } {
+  if (!(error instanceof Error)) return { step: null, status: null, message: "unknown" };
+  const step = typeof (error as Error & { step?: unknown }).step === "string" ? (error as Error & { step: string }).step : null;
+  const cause = error.cause instanceof Error ? (error.cause as Error & { status?: unknown }) : null;
+  const status = cause && typeof cause.status === "number" ? cause.status : null;
+  const raw = cause ? cause.message : error.message;
+  const message = raw.replace(/AIza[0-9A-Za-z_-]{10,}/g, "[key]").slice(0, 300);
+  return { step, status, message };
+}

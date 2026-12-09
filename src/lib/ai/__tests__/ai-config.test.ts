@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { aiConfig, chooseAiClient, fakeAiClient } from "../ai-config";
+import { aiConfig, chooseAiClient, describeAiError, fakeAiClient } from "../ai-config";
 import { chapterPrompt, outlinePrompt } from "../../../features/ai-study/prompts";
 
 describe("aiConfig", () => {
@@ -53,5 +53,23 @@ describe("parseModelJson", () => {
     const { parseModelJson } = await import("../ai-config");
     assert.throws(() => parseModelJson(undefined), { message: "AiBadResponse" });
     assert.throws(() => parseModelJson("{not json"), { message: "AiBadResponse" });
+  });
+});
+
+describe("describeAiError: a log-safe reason for a failed AI call", () => {
+  it("keeps the step, Google's status and message, and hides keys", () => {
+    const cause = Object.assign(new Error('{"error":{"code":404,"message":"models/gemini-x is not found for key AIzaSyA1234567890abcdefghijklmnopqrstuv"}}'), { status: 404 });
+    const error = new Error("AiRequestFailed", { cause });
+    (error as Error & { step?: string }).step = "generate";
+    const described = describeAiError(error);
+    assert.equal(described.step, "generate");
+    assert.equal(described.status, 404);
+    assert.match(described.message, /models\/gemini-x is not found/);
+    assert.doesNotMatch(described.message, /AIza/);
+    assert.ok(described.message.length <= 300);
+  });
+  it("copes with plain errors and non-errors", () => {
+    assert.deepEqual(describeAiError(new Error("AiBadResponse")), { step: null, status: null, message: "AiBadResponse" });
+    assert.deepEqual(describeAiError("boom"), { step: null, status: null, message: "unknown" });
   });
 });
