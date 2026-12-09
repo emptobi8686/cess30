@@ -14,6 +14,7 @@ const SAFE_MESSAGES = [
   "Choose a valid level.",
   "Your level for this session is already confirmed. Contact your course representative to change it.",
   "You cannot confirm your own placement.",
+  "Level 200 is only for matric numbers that start with 250402 or 260402.",
 ];
 
 function rpcMessage(error: { message?: string }, fallback: string) {
