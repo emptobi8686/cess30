@@ -215,7 +215,7 @@ export async function selfPublishTutorialAction(_previous: ActionState, formData
       return errorState(message(error, "The tutorial could not be published."));
     }
     revalidateTutorials(id);
-    return successState("Published. Students at your level can see it now.");
+    return successState("Published. Students in the audience can see it now.");
   } catch (error) {
     return errorState(accessErrorMessage(error, "The tutorial could not be published."));
   }

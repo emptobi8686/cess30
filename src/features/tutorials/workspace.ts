@@ -6,14 +6,15 @@ export type Engagement = { saves: number; completions: number };
 export function canOfferSelfPublish(
   tutorial: { created_by: string; level_code: string | null; status: string; is_ai_generated: boolean },
   userId: string,
-  trustedLevels: string[]
+  trustedLevels: string[],
+  /** Administrators publish their own tutorials directly, at any level (migration 059). */
+  isAdmin = false
 ): boolean {
   return (
     tutorial.created_by === userId &&
     !tutorial.is_ai_generated &&
     (tutorial.status === "draft" || tutorial.status === "in_review") &&
-    tutorial.level_code !== null &&
-    trustedLevels.includes(tutorial.level_code)
+    (isAdmin || (tutorial.level_code !== null && trustedLevels.includes(tutorial.level_code)))
   );
 }
 

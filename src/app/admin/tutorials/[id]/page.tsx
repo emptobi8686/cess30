@@ -105,7 +105,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
             {ai ? <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base">Study aids</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-sm">
-                <p className="text-muted-foreground">Practice questions and flashcards drafted by AI from this PDF, for you to review.</p>
+                <p className="text-muted-foreground">Practice questions and flashcards made by AI from this PDF. They are published at once; edit or remove any.</p>
                 <ButtonLink href={`/admin/tutorials/${t.id}/study-aids`} size="sm">Study aids</ButtonLink>
               </CardContent>
             </Card> : null}
@@ -113,7 +113,9 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
               <CardHeader className="pb-3"><CardTitle className="text-base">Review</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-sm">
                 {t.review_notes ? <p className="text-muted-foreground">Last notes: {t.review_notes}</p> : null}
-                {isCreator ? (
+                {isCreator && access.isAdmin ? (
+                  <p className="text-muted-foreground">You created this tutorial. As an administrator you can publish it directly from Status below.</p>
+                ) : isCreator ? (
                   <p className="text-muted-foreground">You created this tutorial, so another reviewer must approve it.</p>
                 ) : !access.canReviewTutorials ? (
                   <p className="text-muted-foreground">A course representative, tutorial reviewer or administrator reviews tutorials.</p>
@@ -128,7 +130,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
                 status={t.status}
                 reviewStatus={t.review_status}
                 canRemove={access.isStaff}
-                canSelfPublish={canOfferSelfPublish(t, userId, trustedLevels)}
+                canSelfPublish={canOfferSelfPublish(t, userId, trustedLevels, access.isAdmin)}
                 sourceOnly={aiSettings?.sourceOnly ?? false}
               /></CardContent>
             </Card> : null}
