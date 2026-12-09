@@ -22,7 +22,21 @@ and the scheduler route records "not configured" and does nothing.
 5. A **daily limit** (default 40 jobs, `AI_DAILY_JOB_LIMIT`) caps cost: it counts jobs started in the last 24 hours, and further jobs wait until that count drops.
 
 **Source only** materials (for example a textbook chapter) are read by the AI but can never be
-published, so students only ever see the approved study aids.
+published. Students cannot reach their study aids yet either, because practice (below) only covers
+published materials; delivering study aids from source-only files is an open owner decision.
+
+## Practice tests for students (phase 2, migration 056)
+
+- A published PDF with approved questions shows a **Practice questions** card to the students who can
+  see the material: the number of checked questions, the last score, and **Start practice**.
+- A test has 10 questions picked at random from the approved ones (the database allows 5 to 20).
+  Students may start at most **30 tests in 24 hours**.
+- Before a test is submitted the browser only receives the question and its options: the correct
+  answer and the explanation are added by the database after submission. Marking happens in the
+  database, against the question as it is at that moment; a question deleted in between counts as
+  not answered.
+- Each test is visible only to the student who took it. Tutors and admins do not see students' scores
+  in this phase.
 
 ## What is sent to Google
 
@@ -38,6 +52,11 @@ use what is sent to improve its products; on the paid tier it does not.
    `tutorials` columns that default to `false`, six new `ai_*` tables with row-level security, and the
    job functions. It changes no existing rows. Rollback: `supabase/rollback/055_ai_study_aids_down.sql`
    (it refuses to run once approved study aids exist, so they are never lost silently).
+   Then **approve and apply migration 056** (`supabase/migrations/056_ai_practice.sql`) for student
+   practice tests. It adds two new tables (`ai_practice_attempts`, `ai_practice_answers`) with
+   row-level security and four functions; it changes no existing tables or rows. Rollback:
+   `supabase/rollback/056_ai_practice_down.sql` (it refuses once students have taken tests). Until 056
+   is applied, the practice card simply does not appear.
 2. **Create a Gemini API key** in Google AI Studio, on a project with billing enabled.
 3. **Add to Vercel** (project `cess30`, *Production* only, never in chat or in code):
    - `GEMINI_API_KEY`: the key.

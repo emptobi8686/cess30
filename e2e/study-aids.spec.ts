@@ -7,7 +7,7 @@ import { makePdf } from "./support/pdf";
 const CRON = `Bearer ${process.env.CRON_SECRET ?? ""}`;
 const EDITED = "Which statement about the liquid limit is correct? (edited in e2e)";
 
-async function uploadPdf(page: Page, title: string, opts: { sourceOnly?: boolean } = {}): Promise<string> {
+async function uploadPdf(page: Page, title: string, opts: { sourceOnly?: boolean; level?: string } = {}): Promise<string> {
   await page.goto("/admin/tutorials/new?type=pdf");
   await page.getByLabel("PDF file").setInputFiles({ name: "soil-notes.pdf", mimeType: "application/pdf", buffer: makePdf(3) });
   await expect(page.getByText(/^3 pages/)).toBeVisible();
@@ -16,6 +16,10 @@ async function uploadPdf(page: Page, title: string, opts: { sourceOnly?: boolean
   await expect(page.getByLabel("Make practice questions and flashcards with AI")).toBeChecked();
   await expect(page.getByText("The file is sent to Google Gemini to create drafts.")).toBeVisible();
   if (opts.sourceOnly) await page.getByLabel("Source only: students never see this file").check();
+  if (opts.level) {
+    await page.getByLabel("Target").selectOption(opts.level);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+  }
   await page.getByRole("button", { name: "Upload as draft" }).click();
   await expect(page.getByText("Uploaded and checked.")).toBeVisible({ timeout: 30_000 });
   const id = /\/admin\/tutorials\/([0-9a-f-]{36})/.exec(page.url())?.[1];
@@ -33,7 +37,7 @@ async function runWorker(request: APIRequestContext) {
   }
 }
 
-test.describe("study aids (AI, phase 1)", () => {
+test.describe("study aids (AI, phases 1–2)", () => {
   test.skip(!hasSeededSupabase, "requires the seeded Supabase stack (E2E_SUPABASE=1)");
   test.skip(process.env.NEXT_PUBLIC_FEATURE_TUTORIALS !== "true", "Tutorials are switched off (NEXT_PUBLIC_FEATURE_TUTORIALS)");
   test.skip(process.env.AI_FAKE_PROVIDER !== "1" || !process.env.CRON_SECRET, "needs the fake AI provider and CRON_SECRET");
@@ -49,7 +53,7 @@ test.describe("study aids (AI, phase 1)", () => {
 
     const tutor = await browser.newPage();
     await signIn(tutor, "admin@e2e.test");
-    const id = await uploadPdf(tutor, "Soil consistency notes (AI e2e)");
+    const id = await uploadPdf(tutor, "Soil consistency notes (AI e2e)", { level: "200" });
 
     await tutor.getByRole("link", { name: "Study aids" }).click();
     await expect(tutor).toHaveURL(new RegExp(`/admin/tutorials/${id}/study-aids$`));
@@ -107,6 +111,44 @@ test.describe("study aids (AI, phase 1)", () => {
     await student.goto(`/admin/tutorials/${id}/study-aids`);
     await expect(student.getByTestId("ai-summary")).toHaveCount(0);
     await expect(student.getByText("Check this answer", { exact: true })).toHaveCount(0);
+
+    // Phase 2: once published, level-200 students practise with the 12 approved questions.
+    await tutor.goto(`/admin/tutorials/${id}`);
+    await tutor.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(tutor.getByRole("status").filter({ hasText: "Published." })).toBeVisible();
+
+    await rep.goto(`/tutorials/${id}`);
+    const card = rep.getByTestId("practice-card");
+    await expect(card.getByText("12 questions checked by your tutor.")).toBeVisible();
+    await expect(card.getByText("Drafted with AI and checked by your tutor.")).toBeVisible();
+    await card.getByRole("button", { name: "Start practice" }).click();
+    await expect(rep).toHaveURL(new RegExp(`/tutorials/${id}/practice/[0-9a-f-]{36}$`));
+    const attemptUrl = rep.url();
+    await expect(rep.getByTestId("practice-question")).toHaveCount(10);
+    // Before submitting, no answers or explanations reach the browser (not even in page data).
+    const before = await rep.content();
+    expect(before).not.toContain("Only the first option describes");
+    expect(before).not.toContain("correct_index");
+
+    // Every fixture answer is option A: answer only the first question, submit the rest blank.
+    await rep.getByTestId("practice-question").first().getByRole("radio").first().check();
+    rep.once("dialog", (dialog) => {
+      expect(dialog.message()).toBe("You have 9 unanswered questions. Submit anyway?");
+      void dialog.accept();
+    });
+    await rep.getByRole("button", { name: "Submit answers" }).click();
+    await expect(rep.getByTestId("practice-score")).toHaveText("1 out of 10");
+    await expect(rep.getByTestId("practice-result").filter({ hasText: "Not answered" })).toHaveCount(9);
+    await expect(rep.getByTestId("practice-result").first().getByText("Correct", { exact: true })).toBeVisible();
+    await expect(rep.getByText(/Only the first option describes/).first()).toBeVisible();
+
+    await rep.goto(`/tutorials/${id}`);
+    await expect(rep.getByTestId("practice-card").getByText("Last score: 1/10")).toBeVisible();
+
+    // Someone else's attempt is not found.
+    await student.goto(attemptUrl);
+    await expect(student.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(student.getByTestId("practice-question")).toHaveCount(0);
   });
 
   test("a source-only PDF is never offered for publishing", async ({ browser }, info) => {
