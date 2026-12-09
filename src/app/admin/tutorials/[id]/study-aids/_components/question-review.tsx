@@ -42,6 +42,7 @@ export function QuestionReview({ question }: { question: QuestionDraft }) {
   return (
     <article className="space-y-3 rounded-md border border-border p-4 text-sm" data-testid="ai-question">
       <div className="flex flex-wrap items-center gap-2">
+        {q.status === "approved" ? <Badge>Published</Badge> : <Badge variant="outline">Draft</Badge>}
         <Badge variant="outline">Page {q.source_page}</Badge>
         <Badge variant="outline">{q.difficulty}</Badge>
         {q.needs_answer_check ? <Badge variant="destructive">Check this answer</Badge> : null}
@@ -81,7 +82,7 @@ export function QuestionReview({ question }: { question: QuestionDraft }) {
             <Textarea id={`expl-${q.id}`} name="explanation" defaultValue={q.explanation} maxLength={1500} required />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm" disabled={pending}>Save and approve</Button>
+            <Button type="submit" size="sm" disabled={pending}>{q.status === "approved" ? "Save" : "Save and publish"}</Button>
             <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setEditing(false)}>Cancel</Button>
           </div>
         </form>
@@ -99,9 +100,11 @@ export function QuestionReview({ question }: { question: QuestionDraft }) {
           </ol>
           <p className="text-muted-foreground whitespace-pre-line">{q.explanation}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" disabled={pending} onClick={() => decide({ decision: "approved" })}>Approve</Button>
+            {q.status === "draft" ? (
+              <Button type="button" size="sm" disabled={pending} onClick={() => decide({ decision: "approved" })}>Publish</Button>
+            ) : null}
             <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setEditing(true)}>Edit</Button>
-            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => decide({ decision: "rejected" })}>Reject</Button>
+            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => decide({ decision: "rejected" })}>{q.status === "approved" ? "Remove" : "Reject"}</Button>
           </div>
         </>
       )}

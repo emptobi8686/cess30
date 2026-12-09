@@ -10,7 +10,7 @@ export function jobLabel(job: JobState | null, drafts: number): string | null {
   if (job.status === "queued") return job.error === AI_BUSY ? "Waiting: Google's AI is busy" : "Waiting";
   if (job.status === "running") return "Working";
   if (job.status === "failed") return `Failed: ${job.error ?? "Something went wrong."}`;
-  if (job.status === "succeeded") return drafts > 0 ? "Ready to review" : "Reviewed";
+  if (job.status === "succeeded") return drafts > 0 ? "Ready to review" : "Published";
   return null;
 }
 

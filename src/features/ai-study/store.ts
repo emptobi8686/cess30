@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MATERIAL_BUCKET, PDF_MAX_BYTES } from "@/features/tutorials/material-file";
 import { r2Config, r2SignedUrl } from "@/lib/storage/r2";
 import type { AiJob, AiJobStore, TutorialSource } from "./worker";
+import { newItemStatus } from "./review";
 
 function check<T>(result: { data: T; error: { code?: string; message: string } | null }): T {
   if (result.error) throw new Error(`Database error ${result.error.code ?? ""}`.trim());
@@ -115,6 +116,7 @@ export function supabaseAiJobStore(db: SupabaseClient): AiJobStore {
       }
       check(await db.from("ai_concepts").delete().eq("chapter_id", chapterId));
       const base = { tutorial_id: job.tutorial_id, chapter_id: chapterId };
+      const published = newItemStatus(new Date());
       if (result.concepts.length) {
         check(await db.from("ai_concepts").insert(result.concepts.map((c) => ({ ...base, name: c.name, summary: c.summary, source_page: c.source_page }))));
       }
@@ -131,6 +133,7 @@ export function supabaseAiJobStore(db: SupabaseClient): AiJobStore {
               difficulty: q.difficulty,
               source_page: q.source_page,
               needs_answer_check: q.involves_calculation,
+              ...published,
             })),
           ),
         );
@@ -138,7 +141,7 @@ export function supabaseAiJobStore(db: SupabaseClient): AiJobStore {
       if (result.flashcards.length) {
         check(
           await db.from("ai_flashcards").insert(
-            result.flashcards.map((f) => ({ ...base, source_path: job.source_path, front: f.front, back: f.back, source_page: f.source_page })),
+            result.flashcards.map((f) => ({ ...base, source_path: job.source_path, front: f.front, back: f.back, source_page: f.source_page, ...published })),
           ),
         );
       }

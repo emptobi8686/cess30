@@ -176,7 +176,7 @@ function AiFields({ ai }: { ai: NonNullable<AiFormSettings> }) {
         Source only: students never see this file
       </label>
       <p className="text-xs text-muted-foreground">
-        The file is sent to Google Gemini to create drafts. Only you and other managers see the drafts until you approve them.
+        The file is sent to Google Gemini to make questions and flashcards. Students see them as soon as they are made, once the material is published; you can edit or remove any.
       </p>
     </fieldset>
   );

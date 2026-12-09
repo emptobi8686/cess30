@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { aiAvailable } from "@/lib/ai/ai-config";
-import { approveChapterDrafts, parseFlashcardReview, parseQuestionReview } from "../review";
+import { approveChapterDrafts, newItemStatus, parseFlashcardReview, parseQuestionReview } from "../review";
 
 const edit = { stem: "What is the liquid limit?", options: ["A", "B", "C", "D"], correct_index: 1, explanation: "Because B.", difficulty: "easy" };
 
@@ -56,8 +56,15 @@ function recordingDb() {
   return { db, calls };
 }
 
+describe("newItemStatus", () => {
+  it("publishes new AI items at once, stamped with when", () => {
+    const now = new Date("2026-12-09T10:00:00Z");
+    assert.deepEqual(newItemStatus(now), { status: "approved", reviewed_at: "2026-12-09T10:00:00.000Z" });
+  });
+});
+
 describe("approveChapterDrafts", () => {
-  it("approves the chapter's drafts but leaves questions flagged for an answer check", async () => {
+  it("publishes every draft in the chapter, calculation questions included", async () => {
     const { db, calls } = recordingDb();
     assert.deepEqual(await approveChapterDrafts(db as unknown as Parameters<typeof approveChapterDrafts>[0], "t1", "c1"), { ok: true });
     const questions = calls.find((c) => c.table === "ai_questions")!;
@@ -67,7 +74,6 @@ describe("approveChapterDrafts", () => {
       ["eq", "tutorial_id", "t1"],
       ["eq", "chapter_id", "c1"],
       ["eq", "status", "draft"],
-      ["eq", "needs_answer_check", false],
     ]);
     assert.deepEqual(cards.filters, [
       ["eq", "tutorial_id", "t1"],

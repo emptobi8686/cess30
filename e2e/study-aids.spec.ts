@@ -14,7 +14,7 @@ async function uploadPdf(page: Page, title: string, opts: { sourceOnly?: boolean
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Topic").fill("Soil mechanics");
   await expect(page.getByLabel("Make practice questions and flashcards with AI")).toBeChecked();
-  await expect(page.getByText("The file is sent to Google Gemini to create drafts.")).toBeVisible();
+  await expect(page.getByText(/^The file is sent to Google Gemini to make questions and flashcards\./)).toBeVisible();
   if (opts.sourceOnly) await page.getByLabel("Source only: students never see this file").check();
   if (opts.level) await page.getByLabel("Level", { exact: true }).selectOption(opts.level);
   await page.getByRole("button", { name: "Upload as draft" }).click();
@@ -44,7 +44,7 @@ test.describe("study aids (AI, phases 1–2)", () => {
     expect((await request.post("/api/cron/ai-jobs", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
   });
 
-  test("a tutor gets drafts from a PDF, reviews them, and students never see the drafts", async ({ browser, request }, info) => {
+  test("questions and flashcards made from a PDF go to students at once, and the tutor can fix them", async ({ browser, request }, info) => {
     test.skip(info.project.name !== "chromium-desktop", "state-changing journey runs on one project");
     test.setTimeout(180_000);
 
@@ -61,25 +61,24 @@ test.describe("study aids (AI, phases 1–2)", () => {
     await tutor.reload();
     const chapters = tutor.getByTestId("ai-chapters");
     await expect(chapters.getByText("Pages 1–3", { exact: true })).toBeVisible();
-    await expect(chapters.getByText("Ready to review")).toBeVisible();
-    await expect(tutor.getByTestId("ai-summary")).toHaveText("15 questions and 12 flashcards waiting for review");
+    await expect(chapters.getByText("Published", { exact: true })).toBeVisible();
+    // Everything goes to students at once, calculation questions included (still marked for the tutor).
+    await expect(tutor.getByTestId("ai-summary")).toHaveText("15 questions and 12 flashcards published");
     await expect(tutor.getByText("Check this answer", { exact: true })).toHaveCount(2);
+    await expect(tutor.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
 
-    // Approve one, reject one, edit one.
-    const plain = tutor.getByTestId("ai-question").filter({ hasNotText: "Check this answer" });
-    await plain.filter({ hasText: "(e2e 2)" }).getByRole("button", { name: "Approve" }).click();
-    await expect(plain.filter({ hasText: "(e2e 2)" })).toHaveCount(0);
-    await plain.filter({ hasText: "(e2e 3)" }).getByRole("button", { name: "Reject" }).click();
-    await expect(plain.filter({ hasText: "(e2e 3)" })).toHaveCount(0);
-    await plain.filter({ hasText: "(e2e 1)" }).getByRole("button", { name: "Edit" }).click();
+    // The tutor can still fix one and remove one.
+    const items = tutor.getByTestId("ai-question");
+    await items.filter({ hasText: "(e2e 3)" }).getByRole("button", { name: "Remove" }).click();
+    await expect(items.filter({ hasText: "(e2e 3)" })).toHaveCount(0);
+    await items.filter({ hasText: "(e2e 1)" }).getByRole("button", { name: "Edit" }).click();
     // In edit mode the stem is inside a text box, so find the open form by its fields.
     await tutor.getByLabel("Question", { exact: true }).fill(EDITED);
-    await tutor.getByRole("button", { name: "Save and approve" }).click();
-    await expect(tutor.getByTestId("ai-question").filter({ hasText: "(e2e 1)" })).toHaveCount(0);
+    await tutor.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(items.filter({ hasText: "(edited in e2e)" })).toHaveCount(1);
 
     await tutor.reload();
-    await expect(tutor.getByTestId("ai-summary")).toHaveText("12 questions and 12 flashcards waiting for review");
-    await expect(tutor.getByText("Approved so far: 2 questions and 0 flashcards.")).toBeVisible();
+    await expect(tutor.getByTestId("ai-summary")).toHaveText("14 questions and 12 flashcards published");
 
     // The edit was kept (read with the service role, like an operator would).
     const rows = await request.get(
@@ -87,11 +86,6 @@ test.describe("study aids (AI, phases 1–2)", () => {
       { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}` } },
     );
     expect((await rows.json()) as Array<{ stem: string }>).toContainEqual({ stem: EDITED, status: "approved" });
-
-    // Approving the chapter leaves the two flagged calculation questions for one-by-one review.
-    await chapters.getByRole("button", { name: "Approve chapter" }).click();
-    await expect(tutor.getByTestId("ai-summary")).toHaveText("2 questions and 0 flashcards waiting for review");
-    await expect(tutor.getByText("Check this answer", { exact: true })).toHaveCount(2);
 
     // People who do not manage the material see nothing. Paula is a level-200 course rep by now
     // (staff.spec), so she passes the workspace check and gets "Page not found" (the admin pages
@@ -109,7 +103,7 @@ test.describe("study aids (AI, phases 1–2)", () => {
     await expect(student.getByTestId("ai-summary")).toHaveCount(0);
     await expect(student.getByText("Check this answer", { exact: true })).toHaveCount(0);
 
-    // Phase 2: once published to level 200, its students practise with the 12 approved questions.
+    // Phase 2: once published to level 200, its students practise with the 14 published questions.
     // The audience is added only now: a level-200 course rep manages level-200 materials, so the
     // checks above need a material without that audience. The admin cannot approve their own
     // upload, so Paula (course rep for level 200) reviews it before the admin publishes.
@@ -136,8 +130,8 @@ test.describe("study aids (AI, phases 1–2)", () => {
 
     await rep.goto(`/tutorials/${id}`);
     const card = rep.getByTestId("practice-card");
-    await expect(card.getByText("12 questions checked by your tutor.")).toBeVisible();
-    await expect(card.getByText("Drafted with AI and checked by your tutor.")).toBeVisible();
+    await expect(card.getByText("14 questions from this material.")).toBeVisible();
+    await expect(card.getByText("Made with AI from this material. If an answer looks wrong, tell your tutor.")).toBeVisible();
     await card.getByRole("button", { name: "Start practice" }).click();
     await expect(rep).toHaveURL(new RegExp(`/tutorials/${id}/practice/[0-9a-f-]{36}$`));
     const attemptUrl = rep.url();

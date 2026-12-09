@@ -29,8 +29,10 @@ export type QuestionDraft = {
   difficulty: "easy" | "medium" | "hard";
   source_page: number;
   needs_answer_check: boolean;
+  /** draft: students do not see it yet; approved: students see it. */
+  status: "draft" | "approved";
 };
-export type FlashcardDraft = { id: string; chapter_id: string | null; front: string; back: string; source_page: number };
+export type FlashcardDraft = { id: string; chapter_id: string | null; front: string; back: string; source_page: number; status: "draft" | "approved" };
 
 export type StudyAids = {
   enabled: boolean;
@@ -58,12 +60,12 @@ export async function getStudyAids(tutorialId: string): Promise<StudyAids | null
     supabase.from("ai_jobs").select("kind, chapter_id, status, error, source_path, created_at").eq("tutorial_id", tutorialId).order("created_at", { ascending: false }).limit(500),
     supabase
       .from("ai_questions")
-      .select("id, chapter_id, stem, options, correct_index, explanation, difficulty, source_page, needs_answer_check")
+      .select("id, chapter_id, stem, options, correct_index, explanation, difficulty, source_page, needs_answer_check, status")
       .eq("tutorial_id", tutorialId)
-      .eq("status", "draft")
+      .in("status", ["draft", "approved"])
       .order("source_page")
       .limit(500),
-    supabase.from("ai_flashcards").select("id, chapter_id, front, back, source_page").eq("tutorial_id", tutorialId).eq("status", "draft").order("source_page").limit(500),
+    supabase.from("ai_flashcards").select("id, chapter_id, front, back, source_page, status").eq("tutorial_id", tutorialId).in("status", ["draft", "approved"]).order("source_page").limit(500),
     supabase.from("ai_questions").select("id", { count: "exact", head: true }).eq("tutorial_id", tutorialId).eq("status", "approved"),
     supabase.from("ai_flashcards").select("id", { count: "exact", head: true }).eq("tutorial_id", tutorialId).eq("status", "approved"),
   ]);
@@ -80,7 +82,8 @@ export async function getStudyAids(tutorialId: string): Promise<StudyAids | null
   const questionRows = questions.data as QuestionDraft[];
   const flashcardRows = flashcards.data as FlashcardDraft[];
   const draftsIn = (chapterId: string) =>
-    questionRows.filter((q) => q.chapter_id === chapterId).length + flashcardRows.filter((f) => f.chapter_id === chapterId).length;
+    questionRows.filter((q) => q.chapter_id === chapterId && q.status === "draft").length +
+    flashcardRows.filter((f) => f.chapter_id === chapterId && f.status === "draft").length;
 
   const chapterViews = (chapters.data as Array<{ id: string; position: number; title: string; first_page: number; last_page: number; selected: boolean }>).map((c) => ({
     id: c.id,
