@@ -160,8 +160,19 @@ export function supabaseAiJobStore(db: SupabaseClient): AiJobStore {
       );
     },
 
-    async retry(jobId, runAfter) {
-      check(await db.from("ai_jobs").update({ status: "queued", run_after: runAfter.toISOString(), locked_at: null }).eq("id", jobId));
+    async retry(jobId, runAfter, extra) {
+      check(
+        await db
+          .from("ai_jobs")
+          .update({
+            status: "queued",
+            run_after: runAfter.toISOString(),
+            locked_at: null,
+            ...(extra?.attempts !== undefined ? { attempts: extra.attempts } : {}),
+            ...(extra?.error !== undefined ? { error: extra.error } : {}),
+          })
+          .eq("id", jobId),
+      );
     },
   };
 }

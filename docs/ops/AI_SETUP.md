@@ -62,7 +62,13 @@ use what is sent to improve its products; on the paid tier it does not.
    - `GEMINI_API_KEY`: the key.
    - `GEMINI_MODEL`: the Gemini model to use (there is no built-in default on purpose; choose a
      current model that accepts PDF input and JSON output).
+   - optional `GEMINI_FALLBACK_MODEL`: a second model, used only when Google says the main model is
+     busy (503 "high demand" or 429). Must also accept PDF input and JSON output.
    - optional `AI_DAILY_JOB_LIMIT` (whole number; default 40).
+
+   When Google is busy, a job waits 3 minutes and tries again without using one of its 3 tries; after
+   2 hours of busy replies it stops with "Google's AI was busy for too long." Each model reply is given
+   up after 150 seconds so a slow reply cannot freeze the job.
    Then redeploy.
 4. **Schedule the worker:** run `supabase/schedule_ai_jobs.sql` in the Supabase SQL editor. It uses the
    same Vault secrets as the notifications job.

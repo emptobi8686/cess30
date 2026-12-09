@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { jobLabel } from "../labels";
+import { jobLabel, outlineWaitingText } from "../labels";
 
 describe("jobLabel", () => {
   it("names each job state for tutors", () => {
@@ -11,5 +11,18 @@ describe("jobLabel", () => {
     assert.equal(jobLabel({ status: "succeeded", error: null }, 3), "Ready to review");
     assert.equal(jobLabel({ status: "succeeded", error: null }, 0), "Reviewed");
     assert.equal(jobLabel({ status: "cancelled", error: null }, 0), null);
+  });
+
+  it("says when a job is waiting because Google's AI is busy", () => {
+    assert.equal(jobLabel({ status: "queued", error: "Google's AI is busy. Trying again automatically." }, 0), "Waiting: Google's AI is busy");
+  });
+});
+
+describe("outlineWaitingText", () => {
+  it("explains a busy wait, otherwise says chapters are being found", () => {
+    assert.equal(outlineWaitingText(null), "Finding chapters…");
+    assert.equal(outlineWaitingText({ status: "running", error: null }), "Finding chapters…");
+    assert.equal(outlineWaitingText({ status: "queued", error: "Google's AI is busy. Trying again automatically." }),
+      "Google's AI is busy right now. BLUEPRINT keeps trying automatically; you can leave this page.");
   });
 });

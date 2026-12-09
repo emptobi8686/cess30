@@ -15,11 +15,40 @@ export interface AiClient {
 
 type Env = Record<string, string | undefined>;
 
-/** Both the key and the model must be set; there is no built-in model. */
-export function aiConfig(env: Env = process.env): { apiKey: string; model: string } | null {
+export type AiConfig = { apiKey: string; model: string; fallbackModel: string | null };
+
+/**
+ * Both the key and the model must be set; there is no built-in model. GEMINI_FALLBACK_MODEL is an
+ * optional backup, used only when the main model is busy.
+ */
+export function aiConfig(env: Env = process.env): AiConfig | null {
   const apiKey = env.GEMINI_API_KEY?.trim();
   const model = env.GEMINI_MODEL?.trim();
-  return apiKey && model ? { apiKey, model } : null;
+  const fallback = env.GEMINI_FALLBACK_MODEL?.trim() || null;
+  return apiKey && model ? { apiKey, model, fallbackModel: fallback && fallback !== model ? fallback : null } : null;
+}
+
+/** Google is overloaded (503) or rate-limiting (429): the same request can work a little later. */
+export function isAiBusy(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const cause = error.cause instanceof Error ? (error.cause as Error & { status?: unknown }) : null;
+  if (cause && (cause.status === 503 || cause.status === 429)) return true;
+  const text = cause ? cause.message : "";
+  return /UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded/i.test(text);
+}
+
+/** Calls with each model in turn, moving on only while the model is busy. */
+export async function tryModels<T>(models: string[], call: (model: string) => Promise<T>): Promise<T> {
+  let lastError: unknown = new Error("No model configured.");
+  for (const model of models) {
+    try {
+      return await call(model);
+    } catch (error) {
+      if (!isAiBusy(error)) throw error;
+      lastError = error;
+    }
+  }
+  throw lastError;
 }
 
 /**
@@ -28,7 +57,7 @@ export function aiConfig(env: Env = process.env): { apiKey: string; model: strin
  */
 export function chooseAiClient(
   env: Env,
-  make: { fake: () => AiClient; gemini: (config: { apiKey: string; model: string }) => AiClient },
+  make: { fake: () => AiClient; gemini: (config: AiConfig) => AiClient },
 ): AiClient | null {
   if (env.AI_FAKE_PROVIDER === "1" && !env.VERCEL) return make.fake();
   const config = aiConfig(env);
