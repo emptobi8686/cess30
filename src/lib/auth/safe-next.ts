@@ -33,3 +33,18 @@ export function loginRedirectPath(pathname: string, search: string): string {
   if (target === "/dashboard" || pathname === "/suspended" || pathname === "/access-denied") return "/login";
   return `/login?next=${encodeURIComponent(target)}`;
 }
+
+/** Set once someone signs in on this browser, so later signed-out visits go straight to sign-in. */
+export const RETURNING_COOKIE = "blueprint-returning";
+
+/**
+ * Where to send a signed-out visitor. Someone who has signed in on this browser before goes to the
+ * login page; a new visitor (for example someone opening a shared link) sees the home page first,
+ * which remembers the link so signing in can return to it.
+ */
+export function signedOutRedirectPath(pathname: string, search: string, returning: boolean): string {
+  const login = loginRedirectPath(pathname, search);
+  if (returning) return login;
+  const next = new URL(login, "https://blueprint.invalid").searchParams.get("next");
+  return next ? `/?next=${encodeURIComponent(next)}` : "/";
+}

@@ -15,6 +15,7 @@ import {
 import { PublicNavigation } from "@/components/shared/public-navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { siteConfig } from "@/config/site";
+import { safeNextPath } from "@/lib/auth/safe-next";
 
 const features = [
   {
@@ -142,7 +143,11 @@ function ProductPreview() {
   );
 }
 
-export default function Home() {
+export default async function Home(props: PageProps<"/">) {
+  const params = await props.searchParams;
+  // Someone opened a shared link while signed out: sign-in takes them back to it.
+  const next = safeNextPath(typeof params.next === "string" ? params.next : null, "");
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a
@@ -151,9 +156,23 @@ export default function Home() {
       >
         Skip to content
       </a>
-      <PublicNavigation />
+      <PublicNavigation loginHref={loginHref} />
 
       <main id="main-content">
+        {next ? (
+          <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+            <div role="status" data-testid="shared-link-banner" className="flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/[0.05] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-medium text-foreground">Someone shared a BLUEPRINT page with you.</p>
+                <p className="text-sm text-muted-foreground">Sign in to open it. New here? Create an account first, then open the link again.</p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <Link href={loginHref} className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Sign in to continue</Link>
+                <Link href="/register" className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-muted">Create account</Link>
+              </div>
+            </div>
+          </div>
+        ) : null}
         <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:pb-24 lg:pt-20">
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[0.05] px-3 py-1.5 text-xs font-medium text-primary">
@@ -169,7 +188,7 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/login"
+                href={loginHref}
                 className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 Get Started
@@ -320,7 +339,7 @@ export default function Home() {
             development preview.
           </p>
           <Link
-            href="/login"
+            href={loginHref}
             className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Get Started
@@ -348,7 +367,7 @@ export default function Home() {
             service.
           </p>
           <Link
-            href="/login"
+            href={loginHref}
             className="inline-flex w-fit items-center gap-1 font-medium text-primary hover:underline"
           >
             Student access

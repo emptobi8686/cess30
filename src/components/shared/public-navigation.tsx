@@ -10,7 +10,8 @@ const navItems = [
   { label: "Pilot", href: "#pilot" },
 ];
 
-export function PublicNavigation() {
+/** loginHref carries ?next= when the visitor arrived through a shared link. */
+export function PublicNavigation({ loginHref = "/login" }: { loginHref?: string } = {}) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
@@ -30,14 +31,14 @@ export function PublicNavigation() {
               {item.label}
             </Link>
           ))}
-          <Link href="/login" className="font-medium text-primary hover:text-primary/80">
+          <Link href={loginHref} className="font-medium text-primary hover:text-primary/80">
             Student login
           </Link>
         </nav>
 
         <div className="flex items-center gap-2 md:hidden">
           <Link
-            href="/login"
+            href={loginHref}
             className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             Login
@@ -68,7 +69,7 @@ export function PublicNavigation() {
                     {item.label}
                   </Link>
                 ))}
-                <Link href="/login" className="mt-2 block rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">
+                <Link href={loginHref} className="mt-2 block rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">
                   Student login
                 </Link>
               </div>
