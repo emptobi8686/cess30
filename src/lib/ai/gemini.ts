@@ -3,10 +3,12 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { GoogleGenAI, createPartFromUri, createUserContent } from "@google/genai";
-import { chooseAiClient, fakeAiClient, parseModelJson, type AiClient } from "./ai-config";
+import { chooseAiClient, fakeAiClient, parseModelJson, tryModels, type AiClient, type AiConfig } from "./ai-config";
 
 const PDF = "application/pdf";
 const UPLOAD_WAIT_MS = 120_000;
+/** Give up on one model reply well before the 300-second function limit, so the job can be retried. */
+const GENERATE_TIMEOUT_MS = 150_000;
 
 /** Keeps Google's error as the cause, and which step failed, for the worker's log. */
 function requestFailed(step: "upload" | "processing" | "generate", cause?: unknown): Error {
@@ -15,7 +17,7 @@ function requestFailed(step: "upload" | "processing" | "generate", cause?: unkno
   return error;
 }
 
-export function geminiClient(config: { apiKey: string; model: string }): AiClient {
+export function geminiClient(config: AiConfig): AiClient {
   const ai = new GoogleGenAI({ apiKey: config.apiKey });
 
   return {
@@ -40,16 +42,23 @@ export function geminiClient(config: { apiKey: string; model: string }): AiClien
     },
 
     async generateJson(fileUri, prompt, jsonSchema) {
-      let response;
-      try {
-        response = await ai.models.generateContent({
-          model: config.model,
-          contents: createUserContent([createPartFromUri(fileUri, PDF), prompt]),
-          config: { responseMimeType: "application/json", responseJsonSchema: jsonSchema },
-        });
-      } catch (cause) {
-        throw requestFailed("generate", cause);
-      }
+      // The uploaded file belongs to the API key, so the backup model can read it too.
+      const models = config.fallbackModel ? [config.model, config.fallbackModel] : [config.model];
+      const response = await tryModels(models, async (model) => {
+        try {
+          return await ai.models.generateContent({
+            model,
+            contents: createUserContent([createPartFromUri(fileUri, PDF), prompt]),
+            config: {
+              responseMimeType: "application/json",
+              responseJsonSchema: jsonSchema,
+              httpOptions: { timeout: GENERATE_TIMEOUT_MS },
+            },
+          });
+        } catch (cause) {
+          throw requestFailed("generate", cause);
+        }
+      });
       const json = parseModelJson(response.text);
       const usage = {
         inputTokens: response.usageMetadata?.promptTokenCount ?? 0,

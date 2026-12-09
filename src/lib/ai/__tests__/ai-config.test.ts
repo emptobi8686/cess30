@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { aiConfig, chooseAiClient, describeAiError, fakeAiClient } from "../ai-config";
+import { aiConfig, chooseAiClient, describeAiError, fakeAiClient, isAiBusy, tryModels } from "../ai-config";
 import { chapterPrompt, outlinePrompt } from "../../../features/ai-study/prompts";
 
 describe("aiConfig", () => {
@@ -11,7 +11,12 @@ describe("aiConfig", () => {
   });
 
   it("returns both when set", () => {
-    assert.deepEqual(aiConfig({ GEMINI_API_KEY: "k", GEMINI_MODEL: "m" }), { apiKey: "k", model: "m" });
+    assert.deepEqual(aiConfig({ GEMINI_API_KEY: "k", GEMINI_MODEL: "m" }), { apiKey: "k", model: "m", fallbackModel: null });
+  });
+
+  it("reads an optional backup model, ignoring one equal to the main model", () => {
+    assert.equal(aiConfig({ GEMINI_API_KEY: "k", GEMINI_MODEL: "m", GEMINI_FALLBACK_MODEL: " b " })?.fallbackModel, "b");
+    assert.equal(aiConfig({ GEMINI_API_KEY: "k", GEMINI_MODEL: "m", GEMINI_FALLBACK_MODEL: "m" })?.fallbackModel, null);
   });
 });
 
@@ -71,5 +76,46 @@ describe("describeAiError: a log-safe reason for a failed AI call", () => {
   it("copes with plain errors and non-errors", () => {
     assert.deepEqual(describeAiError(new Error("AiBadResponse")), { step: null, status: null, message: "AiBadResponse" });
     assert.deepEqual(describeAiError("boom"), { step: null, status: null, message: "unknown" });
+  });
+});
+
+const googleError = (status: number, message = "x") =>
+  new Error("AiRequestFailed", { cause: Object.assign(new Error(message), { status }) });
+
+describe("isAiBusy: Google is overloaded or rate-limiting, so trying later can work", () => {
+  it("is true for 503 and 429", () => {
+    assert.equal(isAiBusy(googleError(503)), true);
+    assert.equal(isAiBusy(googleError(429)), true);
+  });
+  it("is true for UNAVAILABLE or high-demand wording without a status", () => {
+    assert.equal(isAiBusy(new Error("AiRequestFailed", { cause: new Error('{"status":"UNAVAILABLE"}') })), true);
+    assert.equal(isAiBusy(new Error("AiRequestFailed", { cause: new Error("experiencing high demand") })), true);
+  });
+  it("is false for other failures", () => {
+    assert.equal(isAiBusy(googleError(400)), false);
+    assert.equal(isAiBusy(new Error("AiBadResponse")), false);
+    assert.equal(isAiBusy("nope"), false);
+  });
+});
+
+describe("tryModels: the backup model is used only when the main one is busy", () => {
+  it("uses the main model when it answers", async () => {
+    const used: string[] = [];
+    assert.equal(await tryModels(["main", "backup"], async (m) => { used.push(m); return m; }), "main");
+    assert.deepEqual(used, ["main"]);
+  });
+  it("moves to the backup when the main model is busy", async () => {
+    const used: string[] = [];
+    const result = await tryModels(["main", "backup"], async (m) => { used.push(m); if (m === "main") throw googleError(503); return m; });
+    assert.equal(result, "backup");
+    assert.deepEqual(used, ["main", "backup"]);
+  });
+  it("does not try the backup for other errors", async () => {
+    const used: string[] = [];
+    await assert.rejects(tryModels(["main", "backup"], async (m) => { used.push(m); throw googleError(400); }));
+    assert.deepEqual(used, ["main"]);
+  });
+  it("throws the last busy error when every model is busy", async () => {
+    await assert.rejects(tryModels(["main", "backup"], async () => { throw googleError(503); }), (e: unknown) => isAiBusy(e));
   });
 });

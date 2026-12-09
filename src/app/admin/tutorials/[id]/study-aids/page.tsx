@@ -7,7 +7,7 @@ import { getStudyAids } from "@/features/ai-study/queries";
 import { getTutorialAdmin } from "@/features/tutorials/queries";
 import { aiAvailable } from "@/lib/ai/ai-config";
 import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
-import { jobLabel } from "@/features/ai-study/labels";
+import { jobLabel, outlineWaitingText } from "@/features/ai-study/labels";
 import { AutoRefresh, ChapterPicker, StartButton } from "./_components/chapter-picker";
 import { FlashcardReview } from "./_components/flashcard-review";
 import { QuestionReview } from "./_components/question-review";
@@ -78,7 +78,7 @@ export default async function StudyAidsPage(props: PageProps<"/admin/tutorials/[
                 {available ? <StartButton tutorialId={id} label="Try again" /> : null}
               </>
             ) : (
-              <p role="status" className="text-muted-foreground">Finding chapters…</p>
+              <p role="status" className="text-muted-foreground">{outlineWaitingText(aids.outline)}</p>
             )
           ) : (
             <>

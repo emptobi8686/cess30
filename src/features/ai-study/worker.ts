@@ -3,9 +3,12 @@
  * Database access goes through AiJobStore so this logic can be tested without Supabase;
  * the Supabase version is in store.ts (server only).
  */
-import type { AiClient, AiUsage } from "@/lib/ai/ai-config";
+import { isAiBusy, type AiClient, type AiUsage } from "@/lib/ai/ai-config";
 import { MAX_CHAPTER_PAGES, NOTHING_USABLE, normalizeOutline, parseChapterResult, type Chapter } from "./normalize";
+import { AI_BUSY, AI_BUSY_TOO_LONG } from "./labels";
 import { chapterPrompt, outlinePrompt } from "./prompts";
+
+export { AI_BUSY, AI_BUSY_TOO_LONG };
 import { chapterJsonSchema, outlineJsonSchema, type ChapterResult } from "./schemas";
 
 export type AiJob = {
@@ -17,6 +20,8 @@ export type AiJob = {
   /** Already counts this run: claim_ai_job adds one when it claims. */
   attempts: number;
   created_by: string | null;
+  /** When the job was queued (claim_ai_job returns the whole row). */
+  created_at?: string;
 };
 
 export type TutorialSource = { storagePath: string | null; storageProvider: "supabase" | "r2" | null; pageCount: number | null };
@@ -37,13 +42,17 @@ export interface AiJobStore {
   /** Replaces this chapter's draft items for the job's file with these (so a re-run never duplicates). */
   replaceChapterDrafts(job: AiJob, result: ChapterResult): Promise<void>;
   finish(jobId: string, finish: JobFinish): Promise<void>;
-  retry(jobId: string, runAfter: Date): Promise<void>;
+  /** Queues the job again; attempts gives a try back, error is the note shown while it waits. */
+  retry(jobId: string, runAfter: Date, extra?: { attempts?: number; error?: string | null }): Promise<void>;
 }
 
 export type RunResult = { outcome: "idle" | "limit" | "succeeded" | "failed" | "retry"; jobId?: string };
 
 export const MAX_ATTEMPTS = 3;
 const RETRY_STEP_MS = 5 * 60 * 1000;
+const BUSY_RETRY_MS = 3 * 60 * 1000;
+const BUSY_GIVE_UP_MS = 2 * 60 * 60 * 1000;
+
 const REUSE_MARGIN_MS = 60 * 60 * 1000;
 
 const FILE_UNREADABLE = "The file could not be read.";
@@ -133,8 +142,18 @@ export async function runOneAiJob(deps: {
     return { outcome: "succeeded", jobId: job.id };
   } catch (error) {
     deps.onAttemptError?.({ jobId: job.id, kind: job.kind, attempt: job.attempts, error });
+    if (isAiBusy(error)) {
+      // A busy service is not the job's fault: wait a little and do not use up a try, for up to two hours.
+      const age = job.created_at ? now().getTime() - new Date(job.created_at).getTime() : 0;
+      if (age < BUSY_GIVE_UP_MS) {
+        await store.retry(job.id, new Date(now().getTime() + BUSY_RETRY_MS), { attempts: Math.max(0, job.attempts - 1), error: AI_BUSY });
+        return { outcome: "retry", jobId: job.id };
+      }
+      await store.finish(job.id, { status: "failed", error: AI_BUSY_TOO_LONG, ...usage });
+      return { outcome: "failed", jobId: job.id };
+    }
     if (job.attempts < MAX_ATTEMPTS) {
-      await store.retry(job.id, new Date(now().getTime() + RETRY_STEP_MS * job.attempts));
+      await store.retry(job.id, new Date(now().getTime() + RETRY_STEP_MS * job.attempts), { error: null });
       return { outcome: "retry", jobId: job.id };
     }
     await store.finish(job.id, { status: "failed", error: safeMessage(error), ...usage });

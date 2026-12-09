@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { fakeAiClient, type AiClient } from "@/lib/ai/ai-config";
 import type { Chapter } from "../normalize";
 import type { ChapterResult } from "../schemas";
-import { runOneAiJob, type AiJob, type AiJobStore, type JobFinish, type TutorialSource } from "../worker";
+import { AI_BUSY, AI_BUSY_TOO_LONG, runOneAiJob, type AiJob, type AiJobStore, type JobFinish, type TutorialSource } from "../worker";
 
 const NOW = new Date("2026-12-08T10:00:00Z");
 const T = "11111111-1111-4111-8111-111111111111";
@@ -38,7 +38,7 @@ function memoryStore(opts: { job: AiJob | null; tutorial?: Partial<TutorialSourc
     claimed: 0,
     uploads: 0,
     finished: [] as { id: string; finish: JobFinish }[],
-    retried: [] as { id: string; runAfter: Date }[],
+    retried: [] as { id: string; runAfter: Date; extra?: { attempts?: number; error?: string | null } }[],
     chapters: [...(opts.chapters ?? [])],
     queued: [] as string[],
     drafts: new Map<string, ChapterResult & { sourcePath: string }>(),
@@ -89,8 +89,8 @@ function memoryStore(opts: { job: AiJob | null; tutorial?: Partial<TutorialSourc
     async finish(id, finish) {
       state.finished.push({ id, finish });
     },
-    async retry(id, runAfter) {
-      state.retried.push({ id, runAfter });
+    async retry(id, runAfter, extra) {
+      state.retried.push({ id, runAfter, extra });
     },
   };
   return { store, state };
@@ -247,5 +247,41 @@ describe("runOneAiJob reports every failed attempt", () => {
     assert.equal(result.outcome, "retry");
     assert.equal(seen.length, 1);
     assert.deepEqual({ ...seen[0], error: (seen[0].error as Error).message }, { jobId: "job-1", kind: "chapter", attempt: 1, error: "AiRequestFailed" });
+  });
+});
+
+describe("Google's AI service is busy", () => {
+  const busy = () => new Error("AiRequestFailed", { cause: Object.assign(new Error("This model is currently experiencing high demand."), { status: 503 }) });
+  const busyAi = (): AiClient => ({
+    async uploadPdf() {
+      return { fileUri: "fake://f", expiresAt: new Date(NOW.getTime() + 48 * 3600 * 1000) };
+    },
+    async generateJson() {
+      throw busy();
+    },
+  });
+
+  it("retries in 3 minutes without using up a try, and says why", async () => {
+    const { store, state } = memoryStore({ job: job({ attempts: 3, created_at: new Date(NOW.getTime() - 30 * 60 * 1000).toISOString() }) });
+    const result = await runOneAiJob({ store, ai: busyAi(), now: () => NOW, dailyLimit: 10 });
+    assert.equal(result.outcome, "retry");
+    assert.equal(state.finished.length, 0);
+    assert.deepEqual(state.retried[0].extra, { attempts: 2, error: AI_BUSY });
+    assert.equal(state.retried[0].runAfter.getTime(), NOW.getTime() + 3 * 60 * 1000);
+  });
+
+  it("gives up after two hours of trying", async () => {
+    const { store, state } = memoryStore({ job: job({ attempts: 3, created_at: new Date(NOW.getTime() - 121 * 60 * 1000).toISOString() }) });
+    const result = await runOneAiJob({ store, ai: busyAi(), now: () => NOW, dailyLimit: 10 });
+    assert.equal(result.outcome, "failed");
+    assert.equal(state.finished[0].finish.error, AI_BUSY_TOO_LONG);
+  });
+
+  it("other failures clear the busy note when they retry", async () => {
+    const broken: AiClient = { ...busyAi(), async generateJson() { throw new Error("AiRequestFailed", { cause: Object.assign(new Error("bad"), { status: 400 }) }); } };
+    const { store, state } = memoryStore({ job: job({ attempts: 1 }) });
+    await runOneAiJob({ store, ai: broken, now: () => NOW, dailyLimit: 10 });
+    assert.deepEqual(state.retried[0].extra, { error: null });
+    assert.equal(state.retried[0].runAfter.getTime(), NOW.getTime() + 5 * 60 * 1000);
   });
 });
