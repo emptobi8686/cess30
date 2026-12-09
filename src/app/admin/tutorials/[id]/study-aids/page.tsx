@@ -7,7 +7,7 @@ import { getStudyAids } from "@/features/ai-study/queries";
 import { getTutorialAdmin } from "@/features/tutorials/queries";
 import { aiAvailable } from "@/lib/ai/ai-config";
 import { requireTutorialAuthorPage } from "@/lib/auth/access-server";
-import { jobLabel, outlineWaitingText } from "@/features/ai-study/labels";
+import { jobLabel, outlineWaitingText, WAIT_HINT } from "@/features/ai-study/labels";
 import { AutoRefresh, ChapterPicker, StartButton } from "./_components/chapter-picker";
 import { FlashcardReview } from "./_components/flashcard-review";
 import { QuestionReview } from "./_components/question-review";
@@ -33,8 +33,8 @@ export default async function StudyAidsPage(props: PageProps<"/admin/tutorials/[
   const shell = (body: React.ReactNode) => (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
-        <PageHeader eyebrow="Tutor Studio · Study aids" title={t.title}
-          description="Practice questions and flashcards made by AI from this PDF. They go to students as soon as they are made; edit or remove any that are wrong." />
+        <PageHeader eyebrow="Study aids" title={t.title}
+          description="AI makes practice questions and flashcards from this PDF. Students get them as soon as they are made. Edit or remove any that are wrong." />
         {back}
         {body}
       </div>
@@ -57,6 +57,7 @@ export default async function StudyAidsPage(props: PageProps<"/admin/tutorials/[
     <>
       <AutoRefresh active={aids.active} />
       <p className="text-sm font-medium" data-testid="ai-summary">{summary}</p>
+      {aids.active && aids.chapters.length > 0 ? <p className="text-xs text-muted-foreground">{WAIT_HINT}</p> : null}
       {aids.sourceOnly ? <p className="text-sm text-muted-foreground">Source only: students never see this file, only the study aids made from it.</p> : null}
 
       <Card>
@@ -67,7 +68,7 @@ export default async function StudyAidsPage(props: PageProps<"/admin/tutorials/[
           ) : notStarted ? (
             available ? (
               <>
-                <p className="text-muted-foreground">The file is sent to Google Gemini to make questions and flashcards. Students see them as soon as they are made, once the material is published; you can edit or remove any.</p>
+                <p className="text-muted-foreground">The PDF is sent to Google Gemini. First it finds the chapters, then you choose which ones to make questions and flashcards for.</p>
                 <StartButton tutorialId={id} />
               </>
             ) : (
@@ -80,11 +81,17 @@ export default async function StudyAidsPage(props: PageProps<"/admin/tutorials/[
                 {available ? <StartButton tutorialId={id} label="Try again" /> : null}
               </>
             ) : (
-              <p role="status" className="text-muted-foreground">{outlineWaitingText(aids.outline)}</p>
+              <div className="space-y-1">
+                <p role="status" className="flex items-center gap-2 text-muted-foreground">
+                  <span aria-hidden className="size-2 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
+                  {outlineWaitingText(aids.outline)}
+                </p>
+                <p className="text-xs text-muted-foreground">{WAIT_HINT}</p>
+              </div>
             )
           ) : (
             <>
-              <p className="text-muted-foreground">Choose the chapters to make questions and flashcards for. Each chapter is drafted separately.</p>
+              <p className="text-muted-foreground">Tick the chapters you want questions and flashcards for. Each chapter is made on its own, so you can start with one.</p>
               <ChapterPicker tutorialId={id} chapters={aids.chapters} />
             </>
           )}

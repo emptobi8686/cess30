@@ -90,7 +90,7 @@ export function ChapterPicker({ tutorialId, chapters }: { tutorialId: string; ch
               </span>
               {status ? <Badge variant={c.job?.status === "failed" ? "destructive" : "outline"}>{status}</Badge> : null}
               {c.job?.status === "failed" ? (
-                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => run(() => chooseChaptersAction(tutorialId, [c.id]), "Queued again.")}>
+                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => run(() => chooseChaptersAction(tutorialId, [c.id]), "Trying again.")}>
                   Try again
                 </Button>
               ) : null}
@@ -103,8 +103,8 @@ export function ChapterPicker({ tutorialId, chapters }: { tutorialId: string; ch
           );
         })}
       </ul>
-      <Button type="button" disabled={pending || chosen.size === 0} onClick={() => run(() => chooseChaptersAction(tutorialId, [...chosen]), "Queued. Drafts appear here when ready.")}>
-        {pending ? "Working…" : `Make study aids for ${chosen.size || "the chosen"} chapter${chosen.size === 1 ? "" : "s"}`}
+      <Button type="button" disabled={pending || chosen.size === 0} onClick={() => run(() => chooseChaptersAction(tutorialId, [...chosen]), "Started. Questions and flashcards appear here when they are ready.")}>
+        {pending ? "Starting…" : `Make study aids for ${chosen.size || "the chosen"} chapter${chosen.size === 1 ? "" : "s"}`}
       </Button>
       {message ? <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-destructive" : "text-sm text-primary"}>{message.text}</p> : null}
     </div>

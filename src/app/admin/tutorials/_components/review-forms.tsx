@@ -50,7 +50,7 @@ export function TutorialStatusControls({
   const [removeState, remove, removing] = useActionState(removeTutorialAction, IDLE_ACTION_STATE);
   if (status === "removed") return <p className="text-sm text-muted-foreground">Removed.</p>;
   if (sourceOnly && status !== "published") {
-    return <p className="text-sm text-muted-foreground">Source only: this file is never published to students. Only the study aids you approve are.</p>;
+    return <p className="text-sm text-muted-foreground">Source only: this file is never published to students. They only get the questions and flashcards made from it.</p>;
   }
   return (
     <div className="space-y-4">
@@ -64,9 +64,9 @@ export function TutorialStatusControls({
       {/* Publishing re-renders this as published, which unmounts the Publish form and its message. */}
       {status === "published" ? <p role="status" className="text-sm text-primary">Published. Students in the audience can see it.</p> : null}
       {canSelfPublish ? (
-        <p className="text-xs text-muted-foreground">You publish directly: students in the audience see it straight away and get a notification.</p>
+        <p className="text-xs text-muted-foreground">When you publish, students it is meant for see it straight away and get a notification.</p>
       ) : status === "archived" ? (
-        <p className="text-xs text-muted-foreground">Withdrawn: students cannot see it. Move it back to drafts to edit, replace the file or publish again.</p>
+        <p className="text-xs text-muted-foreground">Withdrawn: students cannot see it. Move it back to drafts to change it or publish it again.</p>
       ) : null}
       {canRemove ? <form action={remove} className="space-y-2 rounded-lg border border-destructive/30 p-3">
         <input type="hidden" name="tutorialId" value={id} />
@@ -85,7 +85,7 @@ export function ReviewPanel({ id }: { id: string }) {
     <form action={action} className="space-y-2">
       <input type="hidden" name="tutorialId" value={id} />
       <Label htmlFor={`review-${id}`}>Review notes (required)</Label>
-      <Textarea id={`review-${id}`} name="notes" minLength={8} maxLength={1000} required placeholder="What you checked, e.g. against the CEE201 lecture notes" />
+      <Textarea id={`review-${id}`} name="notes" minLength={8} maxLength={1000} required placeholder="What you checked, for example against the CEE201 lecture notes" />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" name="decision" value="approved" size="sm" disabled={pending}>Approve</Button>
         <Button type="submit" name="decision" value="changes_requested" size="sm" variant="outline" disabled={pending}>Request changes</Button>

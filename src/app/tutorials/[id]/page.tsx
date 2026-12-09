@@ -123,7 +123,7 @@ export default async function TutorialPage(props: PageProps<"/tutorials/[id]">) 
         <p className="rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">No practice questions or flashcards for this material yet.</p>
       ) : null}
       {related.length > 0 ? (
-        <div aria-label="Related tutorials" className="space-y-2 border-t pt-4">
+        <section aria-label="Related tutorials" className="space-y-2 border-t pt-4">
           <h3 className="text-sm font-semibold">Related</h3>
           <ul className="space-y-1 text-sm">
             {related.map((r) => (
@@ -135,7 +135,7 @@ export default async function TutorialPage(props: PageProps<"/tutorials/[id]">) 
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       ) : null}
     </div>
   );
