@@ -132,17 +132,33 @@ test.describe("study aids (AI, phases 1–2)", () => {
     const card = rep.getByTestId("practice-card");
     await expect(card.getByText("14 questions from this material.")).toBeVisible();
     await expect(card.getByText("Made with AI from this material. If an answer looks wrong, tell your tutor.")).toBeVisible();
+
+    // Flashcards: 12 published cards, one at a time; turning a card shows its answer.
+    const flash = rep.getByTestId("flashcards-card");
+    await expect(flash.getByText("12 cards to test your memory.")).toBeVisible();
+    await flash.getByRole("link", { name: "Open flashcards" }).click();
+    await expect(rep).toHaveURL(new RegExp(`/tutorials/${id}/flashcards$`));
+    await expect(rep.getByTestId("flashcards-progress")).toHaveText("Card 1 of 12");
+    await rep.getByRole("button", { name: "Show the answer" }).click();
+    await expect(rep.getByRole("button", { name: "Show the question" })).toBeVisible();
+    await rep.getByRole("button", { name: "Got it" }).click();
+    await expect(rep.getByTestId("flashcards-progress")).toHaveText("Card 2 of 12");
+
+    await rep.goto(`/tutorials/${id}`);
     await card.getByRole("button", { name: "Start practice" }).click();
     await expect(rep).toHaveURL(new RegExp(`/tutorials/${id}/practice/[0-9a-f-]{36}$`));
     const attemptUrl = rep.url();
-    await expect(rep.getByTestId("practice-question")).toHaveCount(10);
+    // One question at a time, with a numbered grid for all 10.
+    await expect(rep.getByTestId("practice-nav-item").filter({ visible: true })).toHaveCount(10);
+    await expect(rep.getByTestId("practice-question")).toHaveCount(1);
     // Before submitting, no answers or explanations reach the browser (not even in page data).
     const before = await rep.content();
     expect(before).not.toContain("Only the first option describes");
     expect(before).not.toContain("correct_index");
 
     // Every fixture answer is option A: answer only the first question, submit the rest blank.
-    await rep.getByTestId("practice-question").first().getByRole("radio").first().check();
+    await rep.getByTestId("practice-question").locator("label").first().click();
+    await expect(rep.getByRole("button", { name: "Question 1, answered" })).toBeVisible();
     rep.once("dialog", (dialog) => {
       expect(dialog.message()).toBe("You have 9 unanswered questions. Submit anyway?");
       void dialog.accept();

@@ -274,7 +274,11 @@ const tutorials = [
   learning_objectives: ["Draw the diagram", "Find the maximum moment"], status: "published", review_status: "approved",
   is_ai_generated: false, ai_tool: null, ai_disclosure: null, academic_reviewer_id: uuid(903), reviewed_at: ago(200),
   review_notes: "Checked against the notes.", link_status: "ok", created_by: uuid(903), published_at: ago(100 + i * 50),
-  self_published: false, tutorial_audiences: [{ audience_kind: "level", level_code: "200", course_id: null, offering_id: null }],
+  self_published: false,
+  // The first sample is an uploaded PDF so the study screens (practice, flashcards) render.
+  content_type: i === 0 ? "pdf" : "video_link", upload_status: i === 0 ? "uploaded" : null,
+  storage_path: i === 0 ? "sample/notes.pdf" : null, storage_provider: i === 0 ? "supabase" : null, allow_download: i === 0,
+  tutorial_audiences: [{ audience_kind: "level", level_code: "200", course_id: null, offering_id: null }],
 }));
 
 const tables = {
@@ -381,7 +385,26 @@ const rpcs = {
   can_manage_tutorial: () => true,
   can_review_tutorial: () => true,
   tutorial_review_queue_ids: () => tutorials.slice(0, 2).map((t) => t.id),
+  ai_practice_count: () => 10,
+  ai_study_cards: () => Array.from({ length: 12 }, (_, i) => ({
+    id: uuid(1700 + i), source_page: 1 + Math.floor(i / 3),
+    front: i === 1 ? "Why does the bending moment reach a maximum where the shear force changes sign, and what does that tell you about where to check a simply supported beam carrying several point loads?" : `Sample question ${i + 1}: what is the sign convention for a sagging moment?`,
+    back: `Sample answer ${i + 1}: sagging moments are positive in the lecture notation.`,
+  })),
+  get_ai_practice: () => practiceView(false),
 };
+
+function practiceView(submitted) {
+  return {
+    id: uuid(1800), tutorial_id: tutorials[0].id, submitted, score: submitted ? 7 : null, total: 10,
+    items: Array.from({ length: 10 }, (_, i) => ({
+      id: uuid(1810 + i), position: i + 1,
+      stem: i === 2 ? "A simply supported beam of span 6 m carries a point load of 20 kN at midspan and a uniformly distributed load of 4 kN/m over the whole span. What is the maximum bending moment?" : `Sample question ${i + 1}: which statement about the shear force diagram is true?`,
+      options: ["It is constant between point loads", "It is zero at the supports", "It changes slope at a point load", "It has no units"],
+      ...(submitted ? { correct_index: 0, chosen: i % 3 === 0 ? 1 : 0, is_correct: i % 3 !== 0, explanation: "Between point loads with no distributed load the shear is constant.", source_page: 2 } : {}),
+    })),
+  };
+}
 
 function applyFilters(rows, params) {
   let out = rows;

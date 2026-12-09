@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DashboardShell } from "@/components/shared/dashboard-shell";
-import { PageHeader } from "@/components/shared/page-header";
+import { ArrowLeft } from "lucide-react";
 import { getPractice } from "@/features/ai-practice/queries";
 import { getTutorialForStudent } from "@/features/tutorials/student-queries";
 import { requireUserSession } from "@/lib/supabase/auth";
@@ -22,10 +22,16 @@ export default async function PracticePage(props: PageProps<"/tutorials/[id]/pra
 
   return (
     <DashboardShell currentLabel="Tutorials">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <PageHeader eyebrow="Tutorials · Practice" title={title}
-          description={view.submitted ? "Your marked answers." : `${view.total} questions. Choose one answer for each, then submit.`} />
-        {detail ? <Link href={`/tutorials/${id}`} className="text-sm text-primary hover:underline">Back to the material</Link> : null}
+      <div className="mx-auto max-w-5xl space-y-5">
+        <div className="space-y-1">
+          {detail ? (
+            <Link href={`/tutorials/${id}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+              <ArrowLeft aria-hidden className="size-4" /> {title}
+            </Link>
+          ) : null}
+          <h1 className="text-2xl font-semibold tracking-tight">{view.submitted ? "Your results" : "Practice test"}</h1>
+          {view.submitted ? null : <p className="text-sm text-muted-foreground">Choose one answer for each question. You can go back and change answers before you submit.</p>}
+        </div>
         <PracticeTest view={view} />
       </div>
     </DashboardShell>

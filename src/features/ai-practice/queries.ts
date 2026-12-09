@@ -28,3 +28,15 @@ export async function getPractice(attemptId: string): Promise<PracticeView | nul
   const { data, error } = await supabase.rpc("get_ai_practice", { p_attempt: attemptId });
   return error || !data ? null : (data as PracticeView);
 }
+
+export type StudyCard = { id: string; front: string; back: string; source_page: number };
+
+/**
+ * Published flashcards for a material the student can see (migration 060). Null when the
+ * feature is not available yet, so the page hides flashcards instead of failing.
+ */
+export async function getStudyCards(tutorialId: string): Promise<StudyCard[] | null> {
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("ai_study_cards", { p_tutorial: tutorialId });
+  return error ? null : ((data ?? []) as StudyCard[]);
+}
