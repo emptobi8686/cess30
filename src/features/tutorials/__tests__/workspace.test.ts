@@ -18,6 +18,18 @@ describe("canOfferSelfPublish", () => {
   });
 });
 
+describe("canOfferSelfPublish for administrators", () => {
+  it("offers it on their own draft at any level, or none", () => {
+    assert.equal(canOfferSelfPublish(draft, "me", [], true), true);
+    assert.equal(canOfferSelfPublish({ ...draft, level_code: null }, "me", [], true), true);
+  });
+  it("still never for someone else's tutorial, AI content or a published one", () => {
+    assert.equal(canOfferSelfPublish(draft, "other", [], true), false);
+    assert.equal(canOfferSelfPublish({ ...draft, is_ai_generated: true }, "me", [], true), false);
+    assert.equal(canOfferSelfPublish({ ...draft, status: "published" }, "me", [], true), false);
+  });
+});
+
 describe("engagement", () => {
   it("labels counts only", () => {
     assert.equal(engagementLabel({ saves: 1, completions: 0 }), "1 save · 0 completed");

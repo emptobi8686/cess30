@@ -42,7 +42,7 @@ export function TutorialStatusControls({
   reviewStatus: string;
   /** Taking a tutorial down is for course representatives and administrators. */
   canRemove?: boolean;
-  /** A trusted tutor's own draft at their level. */
+  /** The author is a trusted tutor at this level, or an administrator. */
   canSelfPublish?: boolean;
   /** A study-aids source file: the database refuses to publish it, so publishing is not offered. */
   sourceOnly?: boolean;
@@ -64,7 +64,7 @@ export function TutorialStatusControls({
       {/* Publishing re-renders this as published, which unmounts the Publish form and its message. */}
       {status === "published" ? <p role="status" className="text-sm text-primary">Published. Students in the audience can see it.</p> : null}
       {canSelfPublish ? (
-        <p className="text-xs text-muted-foreground">You publish directly to your own level: students in the audience see it straight away and get a notification.</p>
+        <p className="text-xs text-muted-foreground">You publish directly: students in the audience see it straight away and get a notification.</p>
       ) : status === "archived" ? (
         <p className="text-xs text-muted-foreground">Withdrawn: students cannot see it. Move it back to drafts to edit, replace the file or publish again.</p>
       ) : null}
