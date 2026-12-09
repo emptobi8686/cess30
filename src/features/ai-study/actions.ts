@@ -61,10 +61,10 @@ export async function chooseChaptersAction(tutorialId: string, chapterIds: strin
 async function review(table: "ai_questions" | "ai_flashcards", id: string, values: Record<string, unknown>): Promise<Result> {
   if (!UUID.test(id)) return { ok: false, error: "Item not found." };
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.from(table).update(values).eq("id", id).eq("status", "draft").select("tutorial_id").maybeSingle();
+  const { data, error } = await supabase.from(table).update(values).eq("id", id).in("status", ["draft", "approved"]).select("tutorial_id").maybeSingle();
   if (error || !data) {
     if (error) logServerError(`ai-study.review.${table}`, error);
-    return { ok: false, error: "This item could not be saved. It may already be reviewed." };
+    return { ok: false, error: "This item could not be saved. It may already be removed." };
   }
   refresh((data as { tutorial_id: string }).tutorial_id);
   return { ok: true };

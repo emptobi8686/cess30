@@ -8,7 +8,7 @@ import { startPracticeAction, submitPracticeAction } from "@/features/ai-practic
 import type { PracticeView } from "@/features/ai-practice/answers";
 
 const LETTERS = "ABCDEF";
-const DISCLOSURE = "Drafted with AI and checked by your tutor.";
+const DISCLOSURE = "Made with AI from this material. If an answer looks wrong, tell your tutor.";
 
 function useStart(tutorialId: string) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export function PracticeCard({ tutorialId, count, last }: { tutorialId: string; 
     <Card className="h-fit" data-testid="practice-card">
       <CardHeader className="pb-2"><CardTitle className="text-base">Practice questions</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-sm">
-        <p>{count} {count === 1 ? "question" : "questions"} checked by your tutor.</p>
+        <p>{count} {count === 1 ? "question" : "questions"} from this material.</p>
         {last ? <p className="text-muted-foreground">Last score: {last.score}/{last.total}</p> : null}
         <Button type="button" onClick={begin} disabled={pending}>{pending ? "Starting…" : "Start practice"}</Button>
         {error ? <p role="alert" className="text-destructive">{error}</p> : null}

@@ -22,7 +22,10 @@ export function FlashcardReview({ card }: { card: FlashcardDraft }) {
 
   return (
     <article className="space-y-3 rounded-md border border-border p-4 text-sm" data-testid="ai-flashcard">
-      <Badge variant="outline">Page {card.source_page}</Badge>
+      <div className="flex flex-wrap items-center gap-2">
+        {card.status === "approved" ? <Badge>Published</Badge> : <Badge variant="outline">Draft</Badge>}
+        <Badge variant="outline">Page {card.source_page}</Badge>
+      </div>
       {editing ? (
         <form
           action={(form) => decide({ decision: "approved", edits: { front: String(form.get("front") ?? ""), back: String(form.get("back") ?? "") } })}
@@ -37,7 +40,7 @@ export function FlashcardReview({ card }: { card: FlashcardDraft }) {
             <Textarea id={`back-${card.id}`} name="back" defaultValue={card.back} maxLength={1000} required />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm" disabled={pending}>Save and approve</Button>
+            <Button type="submit" size="sm" disabled={pending}>{card.status === "approved" ? "Save" : "Save and publish"}</Button>
             <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setEditing(false)}>Cancel</Button>
           </div>
         </form>
@@ -46,9 +49,11 @@ export function FlashcardReview({ card }: { card: FlashcardDraft }) {
           <p className="font-medium whitespace-pre-line">{card.front}</p>
           <p className="text-muted-foreground whitespace-pre-line">{card.back}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" disabled={pending} onClick={() => decide({ decision: "approved" })}>Approve</Button>
+            {card.status === "draft" ? (
+              <Button type="button" size="sm" disabled={pending} onClick={() => decide({ decision: "approved" })}>Publish</Button>
+            ) : null}
             <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setEditing(true)}>Edit</Button>
-            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => decide({ decision: "rejected" })}>Reject</Button>
+            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => decide({ decision: "rejected" })}>{card.status === "approved" ? "Remove" : "Reject"}</Button>
           </div>
         </>
       )}

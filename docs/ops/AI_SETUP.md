@@ -1,7 +1,8 @@
 # AI study aids: setup
 
 Tutors can ask BLUEPRINT to draft practice questions (CBT) and flashcards from a PDF they uploaded.
-Google Gemini writes the drafts; nothing reaches students until a tutor approves it.
+Google Gemini writes them and they are published at once (students see them once the material
+itself is published). Tutors can edit or remove any item afterwards.
 
 Until the steps below are done, the feature stays hidden: the PDF form shows no AI checkboxes,
 and the scheduler route records "not configured" and does nothing.
@@ -15,8 +16,9 @@ and the scheduler route records "not configured" and does nothing.
      PDF is split into chapters (each at most 60 pages); the tutor chooses which ones to draft.
    - Chapter: Gemini reads those pages and returns key ideas, questions and flashcards. Every item is
      checked (length limits, exactly one correct option, page inside the chapter); bad items are dropped.
-3. Questions that involve a calculation are marked **Check this answer** and are never approved by
-   **Approve chapter**: the tutor approves them one by one.
+3. Every item that passes the checks is published straight away. Questions that involve a calculation
+   are still marked **Check this answer** on the Study aids page so the tutor knows which to look at
+   first. Drafts made before this change can be published with **Publish chapter**.
 4. Failed calls retry after 5 and 10 minutes; after the third failure the job shows a short reason
    ("The AI service did not respond.", "The AI returned nothing usable." or "The file could not be read.").
 5. A **daily limit** (default 40 jobs, `AI_DAILY_JOB_LIMIT`) caps cost: it counts jobs started in the last 24 hours, and further jobs wait until that count drops.

@@ -95,8 +95,8 @@ export function ChapterPicker({ tutorialId, chapters }: { tutorialId: string; ch
                 </Button>
               ) : null}
               {c.drafts > 0 ? (
-                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => run(() => approveChapterDraftsAction(tutorialId, c.id), "Approved. Items marked “Check this answer” still need you.")}>
-                  Approve chapter
+                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => run(() => approveChapterDraftsAction(tutorialId, c.id), "Published to students.")}>
+                  Publish chapter
                 </Button>
               ) : null}
             </li>
