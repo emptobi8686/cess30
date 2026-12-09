@@ -17,6 +17,8 @@ async function uploadPdf(page: Page, title: string, opts: { sourceOnly?: boolean
   await expect(page.getByText("The file is sent to Google Gemini to create drafts.")).toBeVisible();
   if (opts.sourceOnly) await page.getByLabel("Source only: students never see this file").check();
   if (opts.level) {
+    // Admins start on "Department"; choose a level audience first (as staff.spec does).
+    await page.getByLabel("Add audience").selectOption("level");
     await page.getByLabel("Target").selectOption(opts.level);
     await page.getByRole("button", { name: "Add", exact: true }).click();
   }
