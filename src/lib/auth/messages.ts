@@ -49,3 +49,19 @@ export function formatOAuthError(errorCode: string | null, errorDescription: str
 
   return "signin_failed";
 }
+
+/** Email/password sign-in failures in plain words. Server text is never shown. */
+export function passwordSignInError(error: { code?: string; message?: string }): { message: string; canResend: boolean } {
+  const code = (error.code ?? "").toLowerCase();
+  const text = (error.message ?? "").toLowerCase();
+  if (code === "email_not_confirmed" || text.includes("email not confirmed")) {
+    return {
+      message: "Your email is not confirmed yet. Open the link we emailed you, or send a new one below.",
+      canResend: true,
+    };
+  }
+  if (code === "invalid_credentials" || text.includes("invalid login credentials")) {
+    return { message: "The email or password is wrong. Check both, or use Forgot password.", canResend: false };
+  }
+  return { message: "We couldn't sign you in. Please try again.", canResend: false };
+}

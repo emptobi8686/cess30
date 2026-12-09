@@ -72,6 +72,24 @@ export async function signUpWithEmail(
   });
 }
 
+export async function resendConfirmation(email: string) {
+  if (!isSupabaseConfigured()) {
+    return { error: { message: "Supabase is not configured yet." } };
+  }
+
+  const supabase = createClient();
+  const siteUrl = authRedirectOrigin(
+    typeof window !== "undefined" ? window.location.origin : null,
+    process.env.NEXT_PUBLIC_SITE_URL
+  );
+
+  return supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${siteUrl}/auth/confirm` },
+  });
+}
+
 export async function resetPassword(email: string) {
   if (!isSupabaseConfigured()) {
     return {
