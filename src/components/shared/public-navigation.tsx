@@ -13,7 +13,7 @@ const navItems = [
 /** loginHref carries ?next= when the visitor arrived through a shared link. */
 export function PublicNavigation({ loginHref = "/login" }: { loginHref?: string } = {}) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-sm">
+    <header className="header-elevate sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-3" aria-label="BLUEPRINT home">
           <div className="relative h-9 w-9 overflow-hidden rounded-full border border-primary/20 bg-white shadow-sm">

@@ -17,6 +17,7 @@ import {
   getActiveQuestsCountAdmin,
 } from "@/features/quests/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getAccessContext } from "@/lib/auth/access-server";
 
 function toString(value: string | string[] | undefined): string {
   if (Array.isArray(value)) {
@@ -46,7 +47,7 @@ export default async function AdminQuestsPage({
   const params = await Promise.resolve(searchParams ?? {});
   const activeStatus = toString(params.status) || "all";
 
-  const [quests, submissions, pendingCount, activeCount] = await Promise.all([
+  const [quests, submissions, pendingCount, activeCount, access] = await Promise.all([
     getAllQuestsAdmin(),
     getAllQuestSubmissionsAdmin(
       activeStatus !== "all"
@@ -55,6 +56,7 @@ export default async function AdminQuestsPage({
     ),
     getPendingQuestSubmissionsCount(),
     getActiveQuestsCountAdmin(),
+    getAccessContext(),
   ]);
 
   // Look up student display names for submissions (no direct FK from
@@ -86,10 +88,13 @@ export default async function AdminQuestsPage({
             </p>
             <h2 className="mt-1 text-2xl font-semibold">Quests &amp; submissions</h2>
           </div>
-          <ButtonLink variant="outline" size="sm" className="gap-2" href="/admin">
+          <div className="flex flex-wrap gap-2">
+            {access?.isAdmin ? <ButtonLink variant="outline" size="sm" href="/admin/quests/xp">Manage XP</ButtonLink> : null}
+            <ButtonLink variant="outline" size="sm" className="gap-2" href="/admin">
               <ArrowLeft className="h-4 w-4" />
               Back to overview
             </ButtonLink>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

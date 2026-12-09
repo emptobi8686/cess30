@@ -87,7 +87,8 @@ export async function getUserXpSummary(userId: string): Promise<XpSummary> {
   const { data: ledger, error: ledgerError } = await supabase
     .from("xp_ledger")
     .select("xp_amount, quest_id")
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .is("voided_at", null); // XP an administrator removed does not count (061)
 
   if (ledgerError) throw new Error(ledgerError.message);
 

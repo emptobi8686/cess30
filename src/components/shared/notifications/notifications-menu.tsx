@@ -31,6 +31,8 @@ export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // A dropped live connection is not a failure to load: the list still shows, with a quiet note.
+  const [liveDown, setLiveDown] = useState(false);
 
   useEffect(() => {
     onUnreadCountChange?.(unreadCount);
@@ -123,9 +125,9 @@ export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange
           refresh
         )
         .subscribe((status) => {
-          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            setError("Live notification updates are temporarily unavailable.");
-          }
+          if (!active) return;
+          if (status === "SUBSCRIBED") setLiveDown(false);
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setLiveDown(true);
         });
     });
 
@@ -134,6 +136,19 @@ export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange
       if (channel) void createClient().removeChannel(channel);
     };
   }, [loadNotifications]);
+
+  // Opening the menu always shows the latest, even without the live connection.
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (next) {
+      void loadNotifications().then((snapshot) => {
+        setUnreadCount(snapshot.unreadCount);
+        setNotifications(snapshot.notifications);
+        setError(snapshot.error);
+        setLoading(false);
+      });
+    }
+  }
 
   async function openNotification(notification: AppNotification) {
     if (!notification.is_read) {
@@ -154,7 +169,7 @@ export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange
   }
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu open={open} onOpenChange={changeOpen}>
       <DropdownMenuTrigger
         render={
           <Button
@@ -166,16 +181,19 @@ export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange
           >
             <Bell className="size-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">
+              <span key={unreadCount} className="badge-pop pointer-events-none absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground ring-2 ring-background">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
           </Button>
         }
       />
-      <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] p-0">
-        <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-          <p className="text-sm font-semibold">Notifications</p>
+      <DropdownMenuContent align="end" sideOffset={8} className="w-[min(22rem,calc(100vw-2rem))] overflow-hidden p-0">
+        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+          <p className="text-sm font-semibold">
+            Notifications
+            {unreadCount > 0 ? <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{unreadCount} new</span> : null}
+          </p>
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
@@ -191,15 +209,18 @@ export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange
             Loading notifications…
           </p>
         ) : notifications.length === 0 ? (
-          <p className="px-4 py-5 text-sm text-muted-foreground">You’re all caught up.</p>
+          <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+            <span className="grid size-10 place-items-center rounded-full bg-muted"><Bell aria-hidden className="size-4 text-muted-foreground" /></span>
+            <p className="text-sm text-muted-foreground">You’re all caught up.</p>
+          </div>
         ) : (
-          <ul className="max-h-96 overflow-y-auto">
+          <ul className="max-h-[min(24rem,60vh)] overflow-y-auto overscroll-contain">
             {notifications.map((notification) => (
               <li key={notification.id} className="border-b border-border/50 last:border-0">
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-auto w-full justify-start whitespace-normal rounded-none px-4 py-3 text-left"
+                  className={`h-auto w-full justify-start whitespace-normal rounded-none px-4 py-3 text-left font-normal ${notification.is_read ? "" : "bg-primary/[0.04]"}`}
                   onClick={() => void openNotification(notification)}
                 >
                   <span className="flex min-w-0 flex-1 items-start gap-3">
@@ -209,8 +230,8 @@ export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange
                         notification.is_read ? "bg-transparent" : "bg-primary"
                       }`}
                     />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{notification.title}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-sm ${notification.is_read ? "font-normal" : "font-semibold"}`}>{notification.title}</span>
                       <span className="mt-0.5 block line-clamp-2 text-xs text-muted-foreground">
                         {notification.message}
                       </span>
@@ -224,6 +245,9 @@ export function NotificationsMenu({ onUnreadCountChange }: { onUnreadCountChange
             ))}
           </ul>
         )}
+        {liveDown && !error ? (
+          <p className="border-t border-border/70 px-4 py-2 text-[11px] text-muted-foreground">Live updates paused. Reopen this menu to refresh.</p>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

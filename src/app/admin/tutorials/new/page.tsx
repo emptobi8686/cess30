@@ -45,7 +45,7 @@ export default async function NewTutorialPage(props: PageProps<"/admin/tutorials
                       <p>Not available yet: video storage is still being set up. Use a link for now.</p>
                     </div>
                   ) : (
-                    <Link href={`/admin/tutorials/new?type=${key}`} className="block h-full rounded-xl border p-4 text-sm transition-colors hover:border-primary/50 hover:bg-muted/40">
+                    <Link href={`/admin/tutorials/new?type=${key}`} className="lift block h-full rounded-xl border p-4 text-sm hover:border-primary/50 hover:bg-muted/40">
                       <Icon className="mb-2 h-5 w-5 text-primary" aria-hidden />
                       <p className="font-medium">{title}</p>
                       <p className="text-muted-foreground">{hint}</p>
