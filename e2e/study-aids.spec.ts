@@ -120,7 +120,8 @@ test.describe("study aids (AI, phases 1–2)", () => {
     await tutor.getByRole("button", { name: "Save details" }).click();
     await expect(tutor.getByText("Saved.", { exact: true })).toBeVisible();
     await tutor.getByRole("button", { name: "Send for review" }).click();
-    await expect(tutor.getByText("Sent for review. Another reviewer must approve it.")).toBeVisible();
+    // Once in review the page re-renders without this button (and its message goes with it).
+    await expect(tutor.getByRole("button", { name: "Send for review" })).toHaveCount(0);
 
     await rep.goto(`/admin/tutorials/${id}`);
     await rep.getByLabel("Review notes (required)").fill("Checked against the soil mechanics notes.");
