@@ -16,6 +16,9 @@ import { VideoPlayer } from "@/app/tutorials/_components/video-player";
 import { ImageViewer } from "@/app/tutorials/_components/image-viewer";
 import { ImageSetEditor } from "../_components/image-set";
 import { ReviewPanel, TutorialStatusControls } from "../_components/review-forms";
+import { ButtonLink } from "@/components/ui/button-link";
+import { getAiSettings } from "@/features/ai-study/queries";
+import { aiAvailable } from "@/lib/ai/ai-config";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,6 +42,9 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
   const media = upload ? await mediaFor(t) : null;
   const canReplace = canEdit && upload && t.status !== "published" && t.status !== "removed";
   const imageSet = t.content_type === "images";
+  // Study aids: only for PDFs, only where they are set up and the database has the AI columns.
+  const aiSettings = canEdit && t.content_type === "pdf" ? await getAiSettings(t.id) : null;
+  const ai = aiAvailable() ? aiSettings : null;
   return (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
@@ -85,7 +91,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
           <Card className="lg:col-span-2">
             <CardHeader className="pb-3"><CardTitle className="text-base">Details</CardTitle></CardHeader>
             <CardContent>
-              {canEdit ? (upload ? <EditMaterialForm tutorial={t} courses={courses} /> : <TutorialForm tutorial={t} courses={courses} />) : (
+              {canEdit ? (upload ? <EditMaterialForm tutorial={t} courses={courses} ai={ai} /> : <TutorialForm tutorial={t} courses={courses} />) : (
                 <dl className="space-y-3 text-sm">
                   {t.external_url ? <div><dt className="font-medium">Video</dt><dd><a href={t.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{t.external_url}</a></dd></div> : null}
                   <div><dt className="font-medium">Topic</dt><dd>{t.topic}{t.level_code ? ` · Level ${t.level_code}` : ""}</dd></div>
@@ -96,6 +102,13 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
             </CardContent>
           </Card>
           <div className="space-y-6">
+            {ai ? <Card>
+              <CardHeader className="pb-3"><CardTitle className="text-base">Study aids</CardTitle></CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <p className="text-muted-foreground">Practice questions and flashcards drafted by AI from this PDF, for you to review.</p>
+                <ButtonLink href={`/admin/tutorials/${t.id}/study-aids`} size="sm">Study aids</ButtonLink>
+              </CardContent>
+            </Card> : null}
             <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base">Review</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-sm">
@@ -116,6 +129,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
                 reviewStatus={t.review_status}
                 canRemove={access.isStaff}
                 canSelfPublish={canOfferSelfPublish(t, userId, trustedLevels)}
+                sourceOnly={aiSettings?.sourceOnly ?? false}
               /></CardContent>
             </Card> : null}
           </div>

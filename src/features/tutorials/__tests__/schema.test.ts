@@ -54,6 +54,13 @@ describe("materialSchema", () => {
     assert.equal(set.material_kind, "past_questions");
     assert.equal(set.allow_download, true);
   });
+  it("reads the AI settings only for PDFs whose form showed them", () => {
+    const pdf = { ...material, content_type: "pdf", material_kind: "lecture_notes" };
+    assert.equal(materialSchema.parse(pdf).ai, null);
+    assert.deepEqual(materialSchema.parse({ ...pdf, ai_fields: "1", ai_enabled: "on" }).ai, { enabled: true, sourceOnly: false });
+    assert.deepEqual(materialSchema.parse({ ...pdf, ai_fields: "1", ai_source_only: "on" }).ai, { enabled: false, sourceOnly: true });
+    assert.equal(materialSchema.parse({ ...material, content_type: "images", material_kind: "other", ai_fields: "1", ai_enabled: "on" }).ai, null);
+  });
   it("refuses links and unknown kinds", () => {
     assert.equal(materialSchema.safeParse({ ...material, content_type: "video_link" }).success, false);
     assert.equal(materialSchema.safeParse({ ...material, content_type: "pdf", material_kind: "memes" }).success, false);

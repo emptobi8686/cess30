@@ -44,6 +44,11 @@ function revalidate(id: string) {
   revalidatePath(`/tutorials/${id}`);
 }
 
+/** Only written when the form showed them, so the form works before migration 055 is applied. */
+function aiColumns(ai: { enabled: boolean; sourceOnly: boolean } | null) {
+  return ai ? { ai_enabled: ai.enabled, ai_source_only: ai.sourceOnly } : {};
+}
+
 function readDetails(formData: FormData) {
   const get = (k: string) => {
     const v = formData.get(k);
@@ -57,6 +62,9 @@ function readDetails(formData: FormData) {
     learning_objectives: get("learning_objectives"),
     material_kind: get("material_kind"),
     allow_download: get("allow_download"),
+    ai_fields: get("ai_fields"),
+    ai_enabled: get("ai_enabled"),
+    ai_source_only: get("ai_source_only"),
     course_id: get("course_id"),
     level_code: get("level_code"),
   };
@@ -93,6 +101,7 @@ export async function createMaterialAction(formData: FormData): Promise<ActionRe
       content_type: d.content_type,
       material_kind: d.material_kind,
       allow_download: d.content_type === "video_file" ? false : d.allow_download,
+      ...aiColumns(d.ai),
       source_type: "tutor_upload",
       is_ai_generated: false,
       embed_allowed: false,
@@ -135,6 +144,7 @@ export async function updateMaterialAction(_previous: ActionState, formData: For
       course_id: d.course_id,
       level_code: d.level_code,
       ...(d.content_type !== "video_file" ? { material_kind: d.material_kind, allow_download: d.allow_download } : {}),
+      ...aiColumns(d.ai),
     }).eq("id", id).eq("content_type", d.content_type).select("id").maybeSingle();
     if (error || !data) {
       if (error) logServerError("tutorials.material.update", error);

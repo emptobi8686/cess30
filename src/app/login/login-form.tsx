@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signInWithEmail, signInWithGoogle, isSupabaseConfigured } from "@/lib/auth";
+import { signInWithEmail, signInWithGoogle, isSupabaseConfigured, resendConfirmation } from "@/lib/auth";
+import { passwordSignInError } from "@/lib/auth/messages";
 
 type Props = {
   initialError?: string | null;
@@ -48,7 +49,9 @@ export function LoginForm({ initialError = null, initialMessage = null, next = "
   const [isEmailSubmitting, setIsEmailSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
-  const [message] = useState<string | null>(initialMessage);
+  const [message, setMessage] = useState<string | null>(initialMessage);
+  const [canResend, setCanResend] = useState(false);
+  const [isResending, setIsResending] = useState(false);
 
   const isSubmitting = isEmailSubmitting || isGoogleSubmitting;
 
@@ -77,12 +80,15 @@ export function LoginForm({ initialError = null, initialMessage = null, next = "
 
     setIsEmailSubmitting(true);
     setError(null);
+    setCanResend(false);
 
     try {
       const { error: signInError } = await signInWithEmail(email, password);
 
       if (signInError) {
-        setError(signInError.message);
+        const friendly = passwordSignInError(signInError as { code?: string; message?: string });
+        setError(friendly.message);
+        setCanResend(friendly.canResend);
         setIsEmailSubmitting(false);
         return;
       }
@@ -92,6 +98,25 @@ export function LoginForm({ initialError = null, initialMessage = null, next = "
       setError("Unable to sign in. Please check your network and credentials.");
       setIsEmailSubmitting(false);
     }
+  }
+
+  async function handleResend() {
+    if (isResending || !email) return;
+    setIsResending(true);
+    try {
+      const { error: resendError } = await resendConfirmation(email);
+      if (resendError) {
+        // Rate limits and mail failures: keep it simple and safe.
+        setError("We couldn't send the email just now. Wait a minute and try again.");
+      } else {
+        setError(null);
+        setCanResend(false);
+        setMessage("If that account exists, a new confirmation email is on its way. Check your inbox and spam folder.");
+      }
+    } catch {
+      setError("We couldn't send the email just now. Wait a minute and try again.");
+    }
+    setIsResending(false);
   }
 
   return (
@@ -216,8 +241,13 @@ export function LoginForm({ initialError = null, initialMessage = null, next = "
             </div>
 
             {error ? (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
+              <div role="alert" className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                <p>{error}</p>
+                {canResend ? (
+                  <Button type="button" variant="outline" size="sm" onClick={handleResend} disabled={isResending}>
+                    {isResending ? "Sending…" : "Resend confirmation email"}
+                  </Button>
+                ) : null}
               </div>
             ) : null}
 

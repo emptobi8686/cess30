@@ -59,6 +59,10 @@ export const materialSchema = z
         .max(8, "Use at most 8 learning objectives.")),
     material_kind: z.string().optional().transform(blankToNull),
     allow_download: z.string().optional().transform((v) => v === "on" || v === "true"),
+    /** "1" when the form showed the AI checkboxes (only for PDFs, only where study aids are set up). */
+    ai_fields: z.string().optional().transform((v) => v === "1"),
+    ai_enabled: z.string().optional().transform((v) => v === "on" || v === "true"),
+    ai_source_only: z.string().optional().transform((v) => v === "on" || v === "true"),
     course_id: z.string().optional().transform(blankToNull),
     level_code: z.string().optional().transform(blankToNull)
       .refine((v) => v === null || (LEVEL_CODES as readonly string[]).includes(v), "Choose a valid level."),
@@ -69,6 +73,11 @@ export const materialSchema = z
       ctx.addIssue({ code: "custom", path: ["material_kind"], message: value.content_type === "pdf" ? "Choose what kind of PDF this is." : "Choose what kind of material this is." });
     }
   })
-  .transform((value) => ({ ...value, material_kind: value.content_type === "video_file" ? null : value.material_kind }));
+  .transform(({ ai_fields, ai_enabled, ai_source_only, ...value }) => ({
+    ...value,
+    material_kind: value.content_type === "video_file" ? null : value.material_kind,
+    // null leaves the AI settings untouched (the form did not show them).
+    ai: ai_fields && value.content_type === "pdf" ? { enabled: ai_enabled, sourceOnly: ai_source_only } : null,
+  }));
 
 export type MaterialInput = z.infer<typeof materialSchema>;

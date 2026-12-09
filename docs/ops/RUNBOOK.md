@@ -52,6 +52,7 @@ Roll back migrations newest first, one at a time.
 | --- | --- | --- |
 | Notifications: reminders, the W6 event sweep, push delivery. Every minute. | `pg_cron` job `blueprint-notification-dispatch` posts to `/api/cron/notifications` with `Authorization: Bearer CRON_SECRET` (see `supabase/schedule_notifications.sql` and [NOTIFICATIONS_SETUP.md](../NOTIFICATIONS_SETUP.md)) | Admin overview card; `select * from scheduler_runs where job = 'notifications' order by finished_at desc limit 20;` |
 | Tutorial link check. Weekly. | `pg_cron`, see `supabase/schedule_tutorial_links.sql` | `scheduler_runs` with `job = 'tutorial_links'` |
+| AI study aids worker. Every 2 minutes, at most 2 jobs per call. | `pg_cron` job `blueprint-ai-jobs`, see `supabase/schedule_ai_jobs.sql` and [AI_SETUP.md](AI_SETUP.md) | `scheduler_runs` with `job = 'ai_jobs'`; jobs in `ai_jobs` (`status`, `error`) |
 
 **If the card says Late:**
 1. Check the job in Supabase: `select * from cron.job_run_details order by start_time desc limit 20;`.

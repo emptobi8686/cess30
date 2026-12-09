@@ -79,6 +79,13 @@ jobs:
           echo "E2E_SUPABASE=1" >> "$GITHUB_ENV"
           # Production runs with Tutorials on; test the same build.
           echo "NEXT_PUBLIC_FEATURE_TUTORIALS=true" >> "$GITHUB_ENV"
+          # Study aids run against the fake AI provider (never on Vercel); the cron secret is a test value.
+          {
+            echo "AI_FAKE_PROVIDER=1"
+            echo "GEMINI_MODEL=fake"
+            echo "AI_DAILY_JOB_LIMIT=40"
+            echo "CRON_SECRET=e2e-cron-secret-not-real"
+          } >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -- --trace off
       - if: failure()
