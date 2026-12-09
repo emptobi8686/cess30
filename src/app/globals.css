@@ -287,6 +287,73 @@ details.disclosure[open] > :not(summary) {
   outline-offset: 2px;
 }
 
+/* Smooth jumps to anchors (skip link, "#section" links), landing below the sticky header. */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+/* Scroll reveal: blocks rise 14px and fade in as they enter the screen. Driven by scroll
+   position in CSS (no script), and only where the browser supports it; elsewhere they simply
+   show. Anything already on screen when the page opens is shown at once. */
+@supports (animation-timeline: view()) {
+  .reveal,
+  .reveal-children > * {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 30%;
+  }
+  /* The sticky top bar gains a soft shadow once the page scrolls under it. */
+  .header-elevate {
+    animation: header-elevate linear both;
+    animation-timeline: scroll();
+    animation-range: 0 48px;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes header-elevate {
+  to {
+    box-shadow: 0 8px 24px -16px rgb(20 33 27 / 0.45);
+  }
+}
+
+/* Clickable cards lift a little under the pointer (only on devices that can hover). */
+@media (hover: hover) {
+  .lift {
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) var(--ease-out),
+      border-color var(--duration-base) var(--ease-out);
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -18px rgb(20 33 27 / 0.45);
+  }
+}
+
+/* A new count on a badge pops once. */
+.badge-pop {
+  animation: badge-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes badge-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@media print {
+  .reveal,
+  .reveal-children > * {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -304,7 +371,14 @@ details.disclosure[open] > :not(summary) {
   .bp-draw,
   .bp-late,
   .pier-rise,
-  .stamp {
+  .stamp,
+  .reveal,
+  .reveal-children > *,
+  .header-elevate,
+  .badge-pop {
     animation: none !important;
+  }
+  .lift:hover {
+    transform: none;
   }
 }

@@ -22,7 +22,7 @@ export function MaterialCard({ t, ctx }: { t: TutorialRow; ctx: CardContext }) {
   const Icon = video ? PlayCircle : t.content_type === "images" ? Images : FileText;
 
   return (
-    <li className="group relative flex min-w-0 flex-row overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/40 sm:flex-col">
+    <li className="lift group relative flex min-w-0 flex-row overflow-hidden rounded-xl border bg-card hover:border-primary/40 sm:flex-col">
       <div className="relative aspect-video w-28 shrink-0 self-start bg-muted sm:w-full">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element

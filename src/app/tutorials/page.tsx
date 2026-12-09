@@ -77,7 +77,7 @@ export default async function TutorialsPage(props: PageProps<"/tutorials">) {
 
   return (
     <DashboardShell currentLabel="Tutorials" academic={academic}>
-      <div className="space-y-6">
+      <div className="reveal-children space-y-6">
         <PageHeader eyebrow="Learn" title="Tutorials" description="Videos, lecture notes and PDFs for your courses, from your tutors and course representatives. Pick up where you left off." />
         <nav aria-label="Material type" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <ul className="flex gap-2">

@@ -65,7 +65,7 @@ function useAdminNavItems() {
 function AdminSidebarNav({ currentLabel }: { currentLabel: string }) {
   const adminNavItems = useAdminNavItems();
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-border/80 bg-card/80 p-5 lg:flex lg:flex-col">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 self-start overflow-y-auto overscroll-contain border-r border-border/80 bg-card/80 p-5 lg:flex lg:flex-col">
       <div className="flex items-center gap-3 border-b border-border/80 pb-5">
         <div className="relative h-10 w-10 overflow-hidden rounded-full border border-primary/20 bg-white shadow-sm">
           <Image src="/images/blueprint-logo.png" alt="BLUEPRINT logo" width={40} height={40} className="object-cover" priority />
@@ -182,7 +182,7 @@ export function AdminShell({
       <div className="mx-auto flex max-w-[1600px]">
         <AdminSidebarNav currentLabel={currentLabel} />
         <main className="flex min-h-screen min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-sm">
+          <header className="header-elevate sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-sm">
             <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
               <div className="flex min-w-0 items-center gap-3">
                 <AdminMobileNav currentLabel={currentLabel} />

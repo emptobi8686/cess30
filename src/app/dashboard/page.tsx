@@ -116,7 +116,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 
   return (
     <DashboardShell currentLabel="Overview" displayName={displayName} avatarUrl={avatarUrl} academic={academic}>
-      <div className="space-y-6">
+      <div className="reveal-children space-y-6">
         <PageHeader
           eyebrow="Student overview"
           title={firstName ? `Welcome back, ${firstName}.` : "Your workspace is ready."}

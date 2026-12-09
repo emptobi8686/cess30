@@ -234,7 +234,7 @@ export default async function Home(props: PageProps<"/">) {
               </p>
             </div>
 
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="reveal-children mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {features.map(({ icon: Icon, title, description }) => (
                 <Card
                   key={title}
@@ -275,7 +275,7 @@ export default async function Home(props: PageProps<"/">) {
               information distinct from a student&apos;s personal planning.
             </p>
           </div>
-          <ol className="divide-y divide-border border-y border-border">
+          <ol className="reveal-children divide-y divide-border border-y border-border">
             {steps.map((step) => (
               <li key={step.number} className="flex gap-5 py-5 sm:gap-7">
                 <span className="pt-0.5 font-mono text-sm text-primary">
@@ -295,7 +295,7 @@ export default async function Home(props: PageProps<"/">) {
         <section
           id="pilot"
           aria-labelledby="pilot-title"
-          className="border-y border-border/80 bg-secondary/35"
+          className="reveal border-y border-border/80 bg-secondary/35"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 sm:px-6 sm:py-14 md:flex-row md:items-center md:justify-between lg:px-8">
             <div className="max-w-2xl">
@@ -326,7 +326,7 @@ export default async function Home(props: PageProps<"/">) {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 sm:py-20 lg:px-8">
+        <section className="reveal mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 sm:py-20 lg:px-8">
           <CheckCircle2
             aria-hidden="true"
             className="mx-auto size-8 text-primary"
