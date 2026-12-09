@@ -55,7 +55,7 @@ test.describe("study aids (AI, phases 1–2)", () => {
 
     const tutor = await browser.newPage();
     await signIn(tutor, "admin@e2e.test");
-    const id = await uploadPdf(tutor, "Soil consistency notes (AI e2e)", { level: "200" });
+    const id = await uploadPdf(tutor, "Soil consistency notes (AI e2e)");
 
     await tutor.getByRole("link", { name: "Study aids" }).click();
     await expect(tutor).toHaveURL(new RegExp(`/admin/tutorials/${id}/study-aids$`));
@@ -114,8 +114,15 @@ test.describe("study aids (AI, phases 1–2)", () => {
     await expect(student.getByTestId("ai-summary")).toHaveCount(0);
     await expect(student.getByText("Check this answer", { exact: true })).toHaveCount(0);
 
-    // Phase 2: once published, level-200 students practise with the 12 approved questions.
+    // Phase 2: once published to level 200, its students practise with the 12 approved questions.
+    // (The audience is added only now: a level-200 course rep manages level-200 materials, so
+    // the "people who do not manage it" checks above need a material without that audience.)
     await tutor.goto(`/admin/tutorials/${id}`);
+    await tutor.getByLabel("Add audience").selectOption("level");
+    await tutor.getByLabel("Target").selectOption("200");
+    await tutor.getByRole("button", { name: "Add", exact: true }).click();
+    await tutor.getByRole("button", { name: "Save details" }).click();
+    await expect(tutor.getByText("Saved.", { exact: true })).toBeVisible();
     await tutor.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(tutor.getByRole("status").filter({ hasText: "Published." })).toBeVisible();
 
