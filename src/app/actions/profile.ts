@@ -1,5 +1,6 @@
 "use server";
 
+import { matricSavedMessage } from "@/features/verification/matric";
 import { logServerError, toUserError } from "@/lib/errors";
 import { AVATAR_BUCKET, objectPathFromPublicUrl } from "@/features/profile/avatar";
 import { revalidatePath } from "next/cache";
@@ -40,10 +41,12 @@ export async function submitMatricNumber(
   try {
     const supabase = await createServerSupabaseClient();
 
-    const { error } = await supabase
+    const { data: saved, error } = await supabase
       .from("profiles")
       .update({ matric_number: matricNumber })
-      .eq("id", user.id);
+      .eq("id", user.id)
+      .select("verification_status")
+      .maybeSingle();
 
     if (error) {
       logServerError("profile.submitMatricNumber", error);
@@ -52,7 +55,7 @@ export async function submitMatricNumber(
 
     revalidatePath("/dashboard");
     revalidatePath("/welcome");
-    return { success: "Matriculation number saved. Your profile is pending administrator review." };
+    return { success: matricSavedMessage(saved?.verification_status) };
   } catch {
     return { error: "Unable to update profile. Please try again." };
   }

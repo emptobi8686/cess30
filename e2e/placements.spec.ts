@@ -14,13 +14,17 @@ test.describe("student placement (E3)", () => {
     await student.goto("/dashboard");
     await expect(student.getByText("Select your level for 2026/2027")).toBeVisible();
     await student.goto("/settings/profile");
+    // 058: level 200 is only for matric numbers starting 250402 or 260402; Vera's is 900000001.
     await student.getByLabel("Level", { exact: true }).selectOption("200");
     await student.getByRole("button", { name: "Request level" }).click();
-    await expect(student.getByRole("status").last()).toHaveText("Level 200 requested. Awaiting confirmation.");
+    await expect(student.getByText("Level 200 is only for matric numbers that start with 250402 or 260402.")).toBeVisible();
+    await student.getByLabel("Level", { exact: true }).selectOption("300");
+    await student.getByRole("button", { name: "Request level" }).click();
+    await expect(student.getByRole("status").last()).toHaveText("Level 300 requested. Awaiting confirmation.");
 
     const admin = await browser.newPage();
     await signIn(admin, "admin@e2e.test");
-    await admin.goto("/admin/academic/placements?status=claimed&level=200");
+    await admin.goto("/admin/academic/placements?status=claimed&level=300");
     await admin.getByRole("checkbox", { name: "Select Vera Verified" }).check();
     await admin.getByRole("button", { name: "Confirm selected" }).click();
     await expect(admin.getByRole("status").last()).toHaveText("1 placement confirmed.");

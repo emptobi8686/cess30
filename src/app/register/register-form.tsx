@@ -121,7 +121,7 @@ export function RegisterForm() {
           <div className="space-y-1">
             <CardTitle className="text-2xl font-bold tracking-tight">Create student account</CardTitle>
             <CardDescription>
-              Registration is for University of Lagos Civil Engineering students. You choose your level after verification. Student accounts require administrator verification.
+              Registration is for University of Lagos Civil Engineering students. Level 200 students whose matric number starts with 250402 or 260402 are verified automatically. Other students choose their level after an administrator verifies them.
             </CardDescription>
           </div>
         </CardHeader>
@@ -187,12 +187,17 @@ export function RegisterForm() {
                 <Label htmlFor="matricNumber">Matric number</Label>
                 <Input
                   id="matricNumber"
-                  placeholder="e.g. 190408012"
+                  placeholder="e.g. 250402001"
+                  inputMode="numeric"
+                  aria-describedby="matricNumber-hint"
                   value={form.matricNumber}
                   onChange={(event) => setForm({ ...form, matricNumber: event.target.value })}
                   disabled={isSubmitting}
                   required
                 />
+                <p id="matricNumber-hint" className="text-xs text-muted-foreground">
+                  Level 200: 9 digits starting with 250402 or 260402.
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>

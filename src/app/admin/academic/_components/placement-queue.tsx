@@ -12,7 +12,13 @@ export function PlacementQueue({ rows, readOnly }: { rows: PlacementQueueRow[]; 
   const [state, action, pending] = useActionState(confirmPlacementsAction, IDLE_ACTION_STATE);
 
   if (rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">No placements match this filter.</p>;
+    // Keep the result of the last decision visible after it empties the queue.
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">No placements match this filter.</p>
+        <FormStatus state={state} />
+      </div>
+    );
   }
 
   return (
