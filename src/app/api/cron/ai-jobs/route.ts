@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthorizedCron } from "@/lib/cron/auth";
+import { describeAiError } from "@/lib/ai/ai-config";
 import { aiClientFromEnv } from "@/lib/ai/gemini";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { recordSchedulerRun } from "@/lib/scheduler/record";
@@ -36,7 +37,13 @@ export async function POST(request: NextRequest) {
   try {
     const store = supabaseAiJobStore(createAdminSupabaseClient());
     for (let i = 0; i < MAX_JOBS_PER_CALL && Date.now() - startedAt.getTime() < STOP_STARTING_AFTER_MS; i += 1) {
-      const result = await runOneAiJob({ store, ai, dailyLimit: dailyLimit() });
+      const result = await runOneAiJob({
+        store,
+        ai,
+        dailyLimit: dailyLimit(),
+        onAttemptError: ({ jobId, kind, attempt, error }) =>
+          console.error("AI job attempt failed.", { jobId, kind, attempt, ...describeAiError(error) }),
+      });
       if (result.outcome === "idle") break;
       counts[result.outcome] += 1;
       if (result.outcome === "limit") break;

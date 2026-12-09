@@ -31,7 +31,8 @@ insert into public.student_placements (student_id, session_id, level_code, statu
 insert into public.course_enrollments (student_id, offering_id, enrolment_type, status) values
   (:'s200', '00000000-0000-0000-0000-0000000a0340', 'core', 'active'),
   (:'a300', '00000000-0000-0000-0000-0000000a0340', 'carryover', 'active'),
-  (:'dropped', '00000000-0000-0000-0000-0000000a0340', 'core', 'dropped');
+  (:'dropped', '00000000-0000-0000-0000-0000000a0340', 'core', 'dropped')
+  on conflict (student_id, offering_id) do nothing; -- 057 already enrols confirmed students
 
 insert into public.announcements (id, title, content, scope, created_by, is_published, published_at)
 values ('00000000-0000-0000-0000-00000000a340', 'Level 300', 'For level 300 students.', 'level', :'adm', true, now());

@@ -1,7 +1,7 @@
 -- E3: student placements, enrolments and the access-context helpers.
 begin;
 \ir _helpers.psql
-select plan(10);
+select plan(11);
 
 select tests.create_user('pl-admin@test.local', '{"full_name":"Admin","matric_number":"940000001"}') as adm \gset
 select tests.create_user('pl-student@test.local', '{"full_name":"Student","matric_number":"940000002"}') as stu \gset
@@ -46,7 +46,9 @@ select throws_ok(
   'P0001', null, 'nobody confirms their own placement');
 
 -- Core enrolment is idempotent.
-select results_eq($$select public.enroll_level_core('00000000-0000-0000-0000-00000000f201', '400')$$, array[2], 'enrols confirmed level-400 students into both offerings');
+select is((select count(*)::int from public.course_enrollments where student_id = :'stu' and source = 'auto_level'), 2,
+  'confirming the placement enrols the student into both level-400 offerings (057)');
+select results_eq($$select public.enroll_level_core('00000000-0000-0000-0000-00000000f201', '400')$$, array[0], 'the enrol-all button then adds nothing new');
 select results_eq($$select public.enroll_level_core('00000000-0000-0000-0000-00000000f201', '400')$$, array[0], 'running it again adds nothing');
 
 select * from finish();

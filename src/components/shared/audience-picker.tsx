@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useAllowedLevels, useStaffAccess } from "@/components/shared/staff-access";
+import { audienceReachAction } from "@/features/audiences/actions";
+import { reachMessage } from "@/features/audiences/reach";
 import { describeAudience, type AudienceInput, type AudienceKind } from "@/features/audiences/schema";
 
 type Option = { id: string; label: string; level: string; courseId?: string };
@@ -58,6 +60,20 @@ export function AudiencePicker({
   const [rows, setRows] = useState<AudienceInput[]>(defaultValue);
   const [kind, setKind] = useState<AudienceKind>(kinds[0]);
   const [target, setTarget] = useState("");
+  const [reach, setReach] = useState<{ key: string; count: number | null } | null>(null);
+  const rowsKey = JSON.stringify(rows);
+
+  // Ask the database how many students the chosen audiences reach (read-only; staff only).
+  useEffect(() => {
+    if (rows.length === 0) return;
+    let live = true;
+    audienceReachAction(JSON.parse(rowsKey)).then(
+      (count) => { if (live) setReach({ key: rowsKey, count }); },
+      () => { if (live) setReach({ key: rowsKey, count: null }); }
+    );
+    return () => { live = false; };
+  }, [rowsKey, rows.length]);
+  const message = reach && reach.key === rowsKey ? reachMessage(reach.count, rows) : null;
 
   const labels = useMemo(
     () => Object.fromEntries([...options.courses, ...options.offerings].map((o) => [o.id, o.label])),
@@ -85,7 +101,7 @@ export function AudiencePicker({
   return (
     <fieldset className="space-y-2 rounded-lg border border-border/70 p-3">
       <legend className="px-1 text-sm font-medium">Who sees this</legend>
-      <input type="hidden" name={name} value={JSON.stringify(rows)} />
+      <input type="hidden" name={name} value={rowsKey} />
       {rows.length === 0 ? (
         <p role="status" className="text-xs font-medium text-amber-700 dark:text-amber-400">Not visible to any student yet. Add an audience.</p>
       ) : (
@@ -103,6 +119,12 @@ export function AudiencePicker({
           })}
         </ul>
       )}
+      {message ? (
+        <p aria-live="polite" data-testid="audience-reach"
+          className={message.tone === "warn" ? "text-xs font-medium text-amber-700 dark:text-amber-400" : "text-xs text-muted-foreground"}>
+          {message.text}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label htmlFor={`${id}-kind`}>Add audience</Label>

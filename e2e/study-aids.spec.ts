@@ -117,6 +117,8 @@ test.describe("study aids (AI, phases 1–2)", () => {
     await tutor.getByLabel("Add audience").selectOption("level");
     await tutor.getByLabel("Target").selectOption("200");
     await tutor.getByRole("button", { name: "Add", exact: true }).click();
+    // The picker says how many verified students the audience reaches (Paula is one of them).
+    await expect(tutor.getByTestId("audience-reach")).toHaveText(/^Reaches \d+ verified students?\.$/);
     await tutor.getByRole("button", { name: "Save details" }).click();
     await expect(tutor.getByText("Saved.", { exact: true })).toBeVisible();
     await tutor.getByRole("button", { name: "Send for review" }).click();

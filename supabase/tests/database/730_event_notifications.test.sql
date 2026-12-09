@@ -39,7 +39,8 @@ insert into public.student_placements (student_id, session_id, level_code, statu
   (:'s200', '00000000-0000-0000-0000-00000000e730', '200', 'confirmed');
 insert into public.course_enrollments (student_id, offering_id, enrolment_type, status) values
   (:'s200', '00000000-0000-0000-0000-0000000a0730', 'core', 'active'),
-  (:'b300', '00000000-0000-0000-0000-0000000a0730', 'carryover', 'active');
+  (:'b300', '00000000-0000-0000-0000-0000000a0730', 'carryover', 'active')
+  on conflict (student_id, offering_id) do nothing; -- 057 already enrols confirmed students
 
 -- Lectures ---------------------------------------------------------------------------------
 insert into public.lecture_sessions (id, course_id, offering_id, lecture_date, start_time, end_time, venue, created_by)

@@ -42,7 +42,8 @@ insert into public.course_enrollments (student_id, offering_id, enrolment_type) 
   (:'s200', '00000000-0000-0000-0000-0000000a0331', 'core'),
   (:'s300', '00000000-0000-0000-0000-0000000a0332', 'core'),
   (:'s300', '00000000-0000-0000-0000-0000000a0331', 'carryover'),
-  (:'susp', '00000000-0000-0000-0000-0000000a0331', 'core');
+  (:'susp', '00000000-0000-0000-0000-0000000a0331', 'core')
+  on conflict (student_id, offering_id) do nothing; -- 057 already enrols confirmed students
 
 insert into public.announcements (id, title, content, scope, created_by, is_published, published_at) values
   ('00000000-0000-0000-0000-00000000a331', 'Department', 'Department-wide notice.', 'department', :'adm', true, now() - interval '1 hour'),
