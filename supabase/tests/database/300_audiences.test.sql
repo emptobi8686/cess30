@@ -33,7 +33,8 @@ insert into public.student_placements (student_id, session_id, level_code, statu
 insert into public.course_enrollments (student_id, offering_id, enrolment_type) values
   (:'s200', '00000000-0000-0000-0000-0000000a0301', 'core'),
   (:'s300', '00000000-0000-0000-0000-0000000a0302', 'core'),
-  (:'s300', '00000000-0000-0000-0000-0000000a0301', 'carryover');
+  (:'s300', '00000000-0000-0000-0000-0000000a0301', 'carryover')
+  on conflict (student_id, offering_id) do nothing; -- 057 already enrols confirmed students
 
 -- audience_matches ---------------------------------------------------------------
 select tests.authenticate_as(:'s200');
