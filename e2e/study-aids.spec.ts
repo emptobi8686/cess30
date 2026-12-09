@@ -16,12 +16,7 @@ async function uploadPdf(page: Page, title: string, opts: { sourceOnly?: boolean
   await expect(page.getByLabel("Make practice questions and flashcards with AI")).toBeChecked();
   await expect(page.getByText("The file is sent to Google Gemini to create drafts.")).toBeVisible();
   if (opts.sourceOnly) await page.getByLabel("Source only: students never see this file").check();
-  if (opts.level) {
-    // Admins start on "Department"; choose a level audience first (as staff.spec does).
-    await page.getByLabel("Add audience").selectOption("level");
-    await page.getByLabel("Target").selectOption(opts.level);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-  }
+  if (opts.level) await page.getByLabel("Level", { exact: true }).selectOption(opts.level);
   await page.getByRole("button", { name: "Upload as draft" }).click();
   await expect(page.getByText("Uploaded and checked.")).toBeVisible({ timeout: 30_000 });
   const id = /\/admin\/tutorials\/([0-9a-f-]{36})/.exec(page.url())?.[1];
@@ -55,7 +50,7 @@ test.describe("study aids (AI, phases 1–2)", () => {
 
     const tutor = await browser.newPage();
     await signIn(tutor, "admin@e2e.test");
-    const id = await uploadPdf(tutor, "Soil consistency notes (AI e2e)");
+    const id = await uploadPdf(tutor, "Soil consistency notes (AI e2e)", { level: "200" });
 
     await tutor.getByRole("link", { name: "Study aids" }).click();
     await expect(tutor).toHaveURL(new RegExp(`/admin/tutorials/${id}/study-aids$`));
@@ -115,14 +110,24 @@ test.describe("study aids (AI, phases 1–2)", () => {
     await expect(student.getByText("Check this answer", { exact: true })).toHaveCount(0);
 
     // Phase 2: once published to level 200, its students practise with the 12 approved questions.
-    // (The audience is added only now: a level-200 course rep manages level-200 materials, so
-    // the "people who do not manage it" checks above need a material without that audience.)
+    // The audience is added only now: a level-200 course rep manages level-200 materials, so the
+    // checks above need a material without that audience. The admin cannot approve their own
+    // upload, so Paula (course rep for level 200) reviews it before the admin publishes.
     await tutor.goto(`/admin/tutorials/${id}`);
     await tutor.getByLabel("Add audience").selectOption("level");
     await tutor.getByLabel("Target").selectOption("200");
     await tutor.getByRole("button", { name: "Add", exact: true }).click();
     await tutor.getByRole("button", { name: "Save details" }).click();
     await expect(tutor.getByText("Saved.", { exact: true })).toBeVisible();
+    await tutor.getByRole("button", { name: "Send for review" }).click();
+    await expect(tutor.getByText("Sent for review. Another reviewer must approve it.")).toBeVisible();
+
+    await rep.goto(`/admin/tutorials/${id}`);
+    await rep.getByLabel("Review notes (required)").fill("Checked against the soil mechanics notes.");
+    await rep.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(rep.getByText("Approved. It can now be published.")).toBeVisible();
+
+    await tutor.reload();
     await tutor.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(tutor.getByRole("status").filter({ hasText: "Published." })).toBeVisible();
 
