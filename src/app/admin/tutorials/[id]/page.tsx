@@ -23,6 +23,19 @@ import { aiAvailable } from "@/lib/ai/ai-config";
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const STATUS_WORDS: Record<string, string> = {
+  draft: "draft", pending_review: "waiting for review", published: "published", archived: "withdrawn", removed: "taken down",
+};
+
+/** One plain sentence about the review, e.g. "Approved by Ada on 3 Dec 2026." */
+function reviewLine(review: string, by: string | null, on: string | null): string {
+  const who = `${by ? ` by ${by}` : ""}${on ? ` on ${on}` : ""}`;
+  if (review === "approved") return `Approved${who}.`;
+  if (review === "changes_requested") return `Changes asked for${who}. See the notes under Review.`;
+  if (review === "rejected") return `Not approved${who}.`;
+  return "Not reviewed yet.";
+}
+
 export default async function AdminTutorialPage(props: PageProps<"/admin/tutorials/[id]">) {
   const { id } = await props.params;
   if (!UUID.test(id)) notFound();
@@ -48,14 +61,14 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
   return (
     <AdminShell currentLabel="Tutorials">
       <div className="space-y-6">
-        <PageHeader eyebrow={`Admin · Tutorials · ${t.status.replace("_", " ")}`} title={t.title}
-          description={`Review: ${t.review_status.replace("_", " ")}${reviewerName ? ` by ${reviewerName}` : ""}${t.reviewed_at ? ` on ${formatTimestamp(t.reviewed_at, { day: "numeric", month: "short", year: "numeric" })}` : ""}`} />
+        <PageHeader eyebrow={`Tutorials: ${STATUS_WORDS[t.status] ?? t.status}`} title={t.title}
+          description={reviewLine(t.review_status, reviewerName, t.reviewed_at ? formatTimestamp(t.reviewed_at, { day: "numeric", month: "short", year: "numeric" }) : null)} />
         <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
           {upload ? (
             <Card className="lg:col-span-2">
               <CardHeader className="pb-3"><CardTitle className="text-base">{imageSet ? "Images" : "File"}</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-sm">
-                {params.uploaded === "1" ? <p role="status" className="text-primary">Uploaded and checked. Review it below, then publish when ready.</p> : null}
+                {params.uploaded === "1" ? <p role="status" className="text-primary">Uploaded and checked. Look it over below, then publish when you are ready.</p> : null}
                 {imageSet && params.upload === "failed" ? (
                   <p role="alert" className="text-destructive">
                     Not every image uploaded. The ones that did are below; add the rest again.
@@ -63,7 +76,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
                 ) : null}
                 {!imageSet && (params.upload === "failed" || t.upload_status === "failed") ? (
                   <p role="alert" className="text-destructive">
-                    The upload did not finish{t.upload_error ? `: ${t.upload_error}` : "."} Your details are saved as a draft; choose the file again to retry.
+                    The upload did not finish{t.upload_error ? `: ${t.upload_error}` : "."} Your details are saved. Choose the file again to retry.
                   </p>
                 ) : null}
                 {t.upload_status === "pending" && params.upload !== "failed" ? (
@@ -81,8 +94,8 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
                 {canEdit && upload && t.status === "published" ? (
                   <p className="text-muted-foreground">
                     {imageSet
-                      ? "To change the images, withdraw (archive) the material first, make your changes, then publish again."
-                      : "To replace the file, withdraw (archive) the material first, upload the new file, then publish again."}
+                      ? "To change the images: press Withdraw under Status, make your changes, then publish again."
+                      : "To change the file: press Withdraw under Status, upload the new file, then publish again."}
                   </p>
                 ) : null}
               </CardContent>
@@ -105,7 +118,7 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
             {ai ? <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base">Study aids</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-sm">
-                <p className="text-muted-foreground">Practice questions and flashcards made by AI from this PDF. They are published at once; edit or remove any.</p>
+                <p className="text-muted-foreground">AI makes practice questions and flashcards from this PDF. Students get them once this material is published. You can edit or remove any.</p>
                 <ButtonLink href={`/admin/tutorials/${t.id}/study-aids`} size="sm">Study aids</ButtonLink>
               </CardContent>
             </Card> : null}
@@ -114,11 +127,11 @@ export default async function AdminTutorialPage(props: PageProps<"/admin/tutoria
               <CardContent className="space-y-3 text-sm">
                 {t.review_notes ? <p className="text-muted-foreground">Last notes: {t.review_notes}</p> : null}
                 {isCreator && access.isAdmin ? (
-                  <p className="text-muted-foreground">You created this tutorial. As an administrator you can publish it directly from Status below.</p>
+                  <p className="text-muted-foreground">You made this. As an admin you can publish it yourself under Status.</p>
                 ) : isCreator ? (
-                  <p className="text-muted-foreground">You created this tutorial, so another reviewer must approve it.</p>
+                  <p className="text-muted-foreground">You made this, so someone else checks it before it goes to students.</p>
                 ) : !access.canReviewTutorials ? (
-                  <p className="text-muted-foreground">A course representative, tutorial reviewer or administrator reviews tutorials.</p>
+                  <p className="text-muted-foreground">A course rep, reviewer or admin checks it before it goes to students.</p>
                 ) : t.status !== "removed" ? <ReviewPanel id={t.id} /> : null}
                 {counts ? <p className="text-muted-foreground">Students: {counts}.</p> : null}
               </CardContent>

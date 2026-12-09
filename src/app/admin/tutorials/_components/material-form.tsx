@@ -60,7 +60,7 @@ export function FilePicker({ kind, onPick, disabled }: { kind: "pdf" | "video_fi
       <Input type="file" accept={kind === "pdf" ? "application/pdf,.pdf" : "video/mp4,.mp4"} disabled={disabled}
         aria-label={kind === "pdf" ? "PDF file" : "MP4 video file"} onChange={(e) => void choose(e.target.files?.[0])} />
       <p className="text-xs text-muted-foreground">
-        {kind === "pdf" ? "PDF, up to 50 MB." : "MP4, up to 1 GB. Students get exactly this file, so export it at a size that plays well on mobile data (720p is usually enough)."}
+        {kind === "pdf" ? "PDF, up to 50 MB." : "MP4, up to 1 GB. Students download this exact file, so keep it small: 720p is usually enough."}
       </p>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       {checking ? <p className="text-sm text-muted-foreground">Reading the PDF…</p> : null}
@@ -147,6 +147,28 @@ export function ImagesPicker({ max, onPick, disabled, label = "Image files" }: {
   );
 }
 
+type Step = "save" | "upload" | "check";
+const STEPS: Array<{ id: Step; label: string }> = [
+  { id: "save", label: "Save the details" },
+  { id: "upload", label: "Upload the file" },
+  { id: "check", label: "Check the file" },
+];
+
+/** Where an upload is, so a long wait shows movement instead of a frozen button. */
+function UploadSteps({ step }: { step: Step }) {
+  const at = STEPS.findIndex((s) => s.id === step);
+  return (
+    <ol className="space-y-1 text-sm" aria-label="Upload steps">
+      {STEPS.map((s, i) => (
+        <li key={s.id} className={i === at ? "font-medium text-foreground" : i < at ? "text-primary" : "text-muted-foreground"}
+          aria-current={i === at ? "step" : undefined}>
+          {i < at ? "✓ " : `${i + 1}. `}{s.label}{i === at ? "…" : ""}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Progress({ value, label }: { value: number; label: string }) {
   const percent = Math.round(value * 100);
   return (
@@ -176,7 +198,7 @@ function AiFields({ ai }: { ai: NonNullable<AiFormSettings> }) {
         Source only: students never see this file
       </label>
       <p className="text-xs text-muted-foreground">
-        The file is sent to Google Gemini to make questions and flashcards. Students see them as soon as they are made, once the material is published; you can edit or remove any.
+        The file is sent to Google Gemini to make questions and flashcards. Students get them once you publish this material. You can edit or remove any of them.
       </p>
     </fieldset>
   );
@@ -227,7 +249,7 @@ function DetailsFields({ kind, tutorial, courses, ai = null }: {
         <Textarea id="mf-description" name="description" maxLength={2000} defaultValue={tutorial?.description ?? ""} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="mf-objectives">What students will learn (optional, one per line, up to 8)</Label>
+        <Label htmlFor="mf-objectives">What students will learn (optional: one per line, up to 8)</Label>
         <Textarea id="mf-objectives" name="learning_objectives" defaultValue={tutorial?.learning_objectives.join("\n") ?? ""} />
       </div>
       {kind !== "video_file" ? (
@@ -251,6 +273,7 @@ export function NewMaterialForm({ kind, courses, ai = null }: { kind: UploadKind
   const [progressLabel, setProgressLabel] = useState("Uploading");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<Step | null>(null);
 
   const submit = async (formData: FormData) => {
     if (kind === "image" ? images.length === 0 : !picked) {
@@ -259,14 +282,17 @@ export function NewMaterialForm({ kind, courses, ai = null }: { kind: UploadKind
     }
     setBusy(true);
     setError(null);
+    setStep("save");
     const created = await createMaterialAction(formData);
-    if (!created.ok) { setError(created.error); setBusy(false); return; }
+    if (!created.ok) { setError(created.error); setBusy(false); setStep(null); return; }
+    setStep("upload");
+    const onProgress = (fraction: number) => { setProgress(fraction); if (fraction >= 1) setStep("check"); };
     const uploaded = kind === "image"
       ? await uploadImages(created.data.id, images, (fraction, index) => {
-        setProgress(fraction);
+        onProgress(fraction);
         setProgressLabel(`Uploading image ${index + 1} of ${images.length}`);
       })
-      : await uploadMaterialFile(created.data.id, kind, picked!.file, picked!.facts, setProgress);
+      : await uploadMaterialFile(created.data.id, kind, picked!.file, picked!.facts, onProgress);
     // The draft exists either way; on failure its page offers "Try again" (or adding the rest).
     router.push(`/admin/tutorials/${created.data.id}?${uploaded.ok ? "uploaded=1" : "upload=failed"}`);
   };
@@ -280,10 +306,15 @@ export function NewMaterialForm({ kind, courses, ai = null }: { kind: UploadKind
           : <FilePicker kind={kind} onPick={setPicked} disabled={busy} />}
       </div>
       <DetailsFields kind={kind} courses={courses} ai={ai} />
+      {step ? <UploadSteps step={step} /> : null}
       {progress !== null ? <Progress value={progress} label={progressLabel} /> : null}
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" disabled={busy}>{busy ? "Uploading…" : "Upload as draft"}</Button>
-      <p className="text-xs text-muted-foreground">It stays a draft until you publish it. Keep this page open until the upload finishes.</p>
+      <p className="text-xs text-muted-foreground">
+        {busy
+          ? "Keep this page open until it finishes. Big files take longer on mobile data."
+          : "Students cannot see it until you publish it."}
+      </p>
     </form>
   );
 }

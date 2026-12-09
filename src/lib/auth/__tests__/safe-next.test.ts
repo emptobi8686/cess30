@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loginRedirectPath, safeNextPath } from "@/lib/auth/safe-next";
+import { loginRedirectPath, safeNextPath, signedOutRedirectPath } from "@/lib/auth/safe-next";
 
 describe("safeNextPath (BP-020)", () => {
   test("control characters cannot smuggle a protocol-relative URL", () => {
@@ -38,5 +38,18 @@ describe("loginRedirectPath", () => {
   test("the value it produces survives safeNextPath unchanged", () => {
     const next = new URL(loginRedirectPath("/admin/quests", "?status=pending"), "https://x.test").searchParams.get("next");
     assert.equal(safeNextPath(next, "/dashboard"), "/admin/quests?status=pending");
+  });
+});
+
+describe("signedOutRedirectPath", () => {
+  test("a new visitor opening a shared link lands on the home page, which remembers the link", () => {
+    assert.equal(signedOutRedirectPath("/tutorials/abc", "", false), "/?next=%2Ftutorials%2Fabc");
+    assert.equal(signedOutRedirectPath("/dashboard", "", false), "/");
+    assert.equal(signedOutRedirectPath("/suspended", "", false), "/");
+  });
+
+  test("someone who signed in on this browser before goes straight to sign-in", () => {
+    assert.equal(signedOutRedirectPath("/tutorials/abc", "", true), "/login?next=%2Ftutorials%2Fabc");
+    assert.equal(signedOutRedirectPath("/dashboard", "", true), "/login");
   });
 });

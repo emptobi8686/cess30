@@ -200,6 +200,9 @@ test.describe("Learn page (W4)", () => {
     await expect(page.getByRole("link", { name: "Clear" })).toBeVisible();
 
     await page.goto("/tutorials/00000000-0000-0000-0000-0000000e2e12");
+    // Phones show one panel at a time; related tutorials are under Study.
+    const studyTab = page.getByRole("tab", { name: /Study/ });
+    if (await studyTab.isVisible()) await studyTab.click();
     const related = page.getByRole("region", { name: "Related tutorials" });
     await expect(related.getByRole("link", { name: "Shear force basics" })).toBeVisible();
     await expect(related.getByRole("link", { name: "Bending moments" })).toHaveCount(0);

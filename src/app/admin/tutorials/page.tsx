@@ -25,10 +25,10 @@ export default async function AdminTutorialsPage(props: PageProps<"/admin/tutori
       <div className="space-y-6">
         <PageHeader eyebrow={access.isStaff ? "Admin · Tutorials" : "Workspace · Tutorials"} title="Tutorials"
           description={access.isStaff
-            ? "Videos, lecture notes and PDFs for each level. Appointed tutors publish directly; other contributions are reviewed first."
+            ? "Videos, notes and PDFs for each level. Appointed tutors publish straight away; everyone else's work is checked first."
             : access.canAuthorTutorials
-              ? `Your tutorials for level ${access.tutorLevels.join(", ")}: upload videos and PDFs or paste links, then publish when ready.`
-              : `Tutorials waiting for review at level ${access.reviewerLevels.join(", ")}. You can review, not edit, and never your own.`} />
+              ? `Your tutorials for level ${access.tutorLevels.join(", ")}. Add a PDF, images, a video or a link, then publish when it is ready.`
+              : `Tutorials waiting for you to check at level ${access.reviewerLevels.join(", ")}. You can approve or ask for changes, but not edit them or check your own.`} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Tutorial queues" className="flex flex-wrap gap-2 text-sm">
             {tabs.map((t) => (
