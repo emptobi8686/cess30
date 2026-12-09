@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chapterPrompt, outlinePrompt } from "../prompts";
+import { STUDY_AID_SYSTEM, chapterPrompt, outlinePrompt } from "../prompts";
 import { chapterJsonSchema, chapterSchema, outlineJsonSchema, questionItemSchema } from "../schemas";
 
 const question = {
@@ -25,6 +25,16 @@ describe("chapterPrompt", () => {
     assert.match(p, /exactly one correct/i);
     assert.match(p, /source_page/);
     assert.match(p, /involves_calculation/);
+  });
+});
+
+describe("STUDY_AID_SYSTEM", () => {
+  it("holds the fixed rules once, so each request only carries what changes", () => {
+    assert.match(STUDY_AID_SYSTEM, /civil engineering/);
+    assert.match(STUDY_AID_SYSTEM, /only the attached document/i);
+    assert.match(STUDY_AID_SYSTEM, /counting the first page as 1/);
+    assert.doesNotMatch(chapterPrompt({ title: "x", firstPage: 1, lastPage: 2 }), /civil engineering/);
+    assert.doesNotMatch(outlinePrompt(10), /civil engineering/);
   });
 });
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fakeAiClient, type AiClient } from "@/lib/ai/ai-config";
+import { fakeAiClient, type AiClient, type AskOptions } from "@/lib/ai/ai-config";
+import { STUDY_AID_SYSTEM } from "../prompts";
 import type { Chapter } from "../normalize";
 import type { ChapterResult } from "../schemas";
 import { AI_BUSY, AI_BUSY_TOO_LONG, runOneAiJob, type AiJob, type AiJobStore, type JobFinish, type TutorialSource } from "../worker";
@@ -150,6 +151,24 @@ describe("runOneAiJob", () => {
     assert.equal(state.queued.length, 0);
     assert.equal(state.finished[0].finish.status, "succeeded");
     assert.ok(state.source?.fileUri.startsWith("fake://"));
+  });
+
+  it("asks for the outline with light thinking and for chapter items with full thinking", async () => {
+    const seen: AskOptions[] = [];
+    const spy = (inner: AiClient): AiClient => ({
+      uploadPdf: inner.uploadPdf,
+      generateJson: (uri, prompt, schema, options) => {
+        seen.push(options);
+        return inner.generateJson(uri, prompt, schema, options);
+      },
+    });
+    await run(memoryStore({ job: job() }).store, spy(fake()));
+    const ch: Stored = { id: "c1", position: 1, title: "Soil consistency", firstPage: 1, lastPage: 40, selected: true, hasItems: false };
+    await run(memoryStore({ job: job({ kind: "chapter", chapter_id: "c1" }), chapters: [ch] }).store, spy(fake()));
+    assert.deepEqual(seen, [
+      { system: STUDY_AID_SYSTEM, lightThinking: true },
+      { system: STUDY_AID_SYSTEM, lightThinking: false },
+    ]);
   });
 
   it("keeps chapters that already have items when the outline is redone", async () => {

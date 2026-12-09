@@ -6,7 +6,7 @@
 import { isAiBusy, type AiClient, type AiUsage } from "@/lib/ai/ai-config";
 import { MAX_CHAPTER_PAGES, NOTHING_USABLE, normalizeOutline, parseChapterResult, type Chapter } from "./normalize";
 import { AI_BUSY, AI_BUSY_TOO_LONG } from "./labels";
-import { chapterPrompt, outlinePrompt } from "./prompts";
+import { STUDY_AID_SYSTEM, chapterPrompt, outlinePrompt } from "./prompts";
 
 export { AI_BUSY, AI_BUSY_TOO_LONG };
 import { chapterJsonSchema, outlineJsonSchema, type ChapterResult } from "./schemas";
@@ -110,8 +110,8 @@ export async function runOneAiJob(deps: {
       await store.saveSource(job.tutorial_id, { sourcePath: job.source_path, ...file });
       return file.fileUri;
     };
-    const ask = async (prompt: string, schema: object): Promise<unknown> => {
-      const reply = await ai.generateJson(await fileUri(), prompt, schema);
+    const ask = async (prompt: string, schema: object, lightThinking: boolean): Promise<unknown> => {
+      const reply = await ai.generateJson(await fileUri(), prompt, schema, { system: STUDY_AID_SYSTEM, lightThinking });
       usage.inputTokens += reply.usage.inputTokens;
       usage.outputTokens += reply.usage.outputTokens;
       return reply.json;
@@ -124,7 +124,7 @@ export async function runOneAiJob(deps: {
         const [id] = await store.replaceChapters(job.tutorial_id, [{ title: `Pages 1–${pages}`, firstPage: 1, lastPage: pages }]);
         await store.selectAndQueue(job.tutorial_id, id, job.source_path, job.created_by);
       } else {
-        const chapters = normalizeOutline(await ask(outlinePrompt(pages), outlineJsonSchema), pages);
+        const chapters = normalizeOutline(await ask(outlinePrompt(pages), outlineJsonSchema, true), pages);
         await store.replaceChapters(job.tutorial_id, chapters);
       }
     } else {
@@ -133,7 +133,7 @@ export async function runOneAiJob(deps: {
         await store.finish(job.id, { status: "cancelled", ...usage });
         return { outcome: "succeeded", jobId: job.id };
       }
-      const parsed = parseChapterResult(await ask(chapterPrompt(chapter), chapterJsonSchema), chapter);
+      const parsed = parseChapterResult(await ask(chapterPrompt(chapter), chapterJsonSchema, false), chapter);
       if (!parsed.ok) throw new JobError(parsed.error);
       await store.replaceChapterDrafts(job, parsed.value);
     }
