@@ -15,6 +15,8 @@ import { AddToPlaylist, CompletionToggle, ReportTutorial, SaveToggle } from "../
 import { PdfViewer } from "../_components/pdf-viewer";
 import { ImageViewer } from "../_components/image-viewer";
 import { VideoPlayer } from "../_components/video-player";
+import { PracticeCard } from "../_components/practice";
+import { practiceSummary } from "@/features/ai-practice/queries";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,10 +28,11 @@ export default async function TutorialPage(props: PageProps<"/tutorials/[id]">) 
   const [detail, mine] = await Promise.all([getTutorialForStudent(id), getMyTutorialState(user.id)]);
   if (!detail) notFound();
   const { tutorial: t } = detail;
-  const [related, media, authors] = await Promise.all([
+  const [related, media, authors, practice] = await Promise.all([
     getRelatedTutorials(t),
     mediaFor(t),
     t.source_type === "tutor_upload" ? getTutorialAuthors([t.id]) : Promise.resolve(new Map<string, string>()),
+    t.content_type === "pdf" ? practiceSummary(t.id) : Promise.resolve(null),
   ]);
   const progress = mine.progress.get(t.id);
   const by = authors.get(t.id) ?? t.creator_name;
@@ -81,6 +84,9 @@ export default async function TutorialPage(props: PageProps<"/tutorials/[id]">) 
                 {by ? <p className={t.learning_objectives.length > 0 ? "mt-3 text-xs text-muted-foreground" : "text-sm text-muted-foreground"}>By {by}</p> : null}
               </CardContent>
             </Card>
+          ) : null}
+          {practice && practice.count > 0 ? (
+            <div className="lg:col-start-3"><PracticeCard tutorialId={t.id} count={practice.count} last={practice.last} /></div>
           ) : null}
           {related.length > 0 ? (
             <section aria-label="Related tutorials" className="space-y-2 lg:col-start-3">
