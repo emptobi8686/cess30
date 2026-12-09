@@ -6,11 +6,14 @@
 export type AiUsage = { inputTokens: number; outputTokens: number };
 export type AiFile = { fileUri: string; expiresAt: Date };
 
+/** Fixed instructions for the model, and whether a quick answer is enough (less thinking). */
+export type AskOptions = { system: string; lightThinking: boolean };
+
 export interface AiClient {
   /** Sends a PDF to the provider and returns where it is held and until when. */
   uploadPdf(bytes: Uint8Array, displayName: string): Promise<AiFile>;
   /** Asks about an uploaded file and returns the parsed JSON reply. */
-  generateJson(fileUri: string, prompt: string, jsonSchema: object): Promise<{ json: unknown; usage: AiUsage }>;
+  generateJson(fileUri: string, prompt: string, jsonSchema: object, options: AskOptions): Promise<{ json: unknown; usage: AiUsage }>;
 }
 
 type Env = Record<string, string | undefined>;
@@ -28,13 +31,84 @@ export function aiConfig(env: Env = process.env): AiConfig | null {
   return apiKey && model ? { apiKey, model, fallbackModel: fallback && fallback !== model ? fallback : null } : null;
 }
 
-/** Google is overloaded (503) or rate-limiting (429): the same request can work a little later. */
+/** Statuses where another model, or the same one a little later, can still answer. */
+const BUSY_STATUSES = new Set([429, 500, 503, 504]);
+
+/**
+ * Google is rate-limiting (429), failing inside (500), overloaded (503) or too slow (504, also used
+ * when our own time limit runs out): move straight to the next model instead of waiting.
+ */
 export function isAiBusy(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   const cause = error.cause instanceof Error ? (error.cause as Error & { status?: unknown }) : null;
-  if (cause && (cause.status === 503 || cause.status === 429)) return true;
+  if (cause && typeof cause.status === "number" && BUSY_STATUSES.has(cause.status)) return true;
   const text = cause ? cause.message : "";
   return /UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded/i.test(text);
+}
+
+/** The model refused the thinking setting (400): the request is sent again without it. */
+export function isThinkingRejected(error: unknown): boolean {
+  if (!(error instanceof Error) || !(error.cause instanceof Error)) return false;
+  const cause = error.cause as Error & { status?: unknown };
+  return cause.status === 400 && /thinking/i.test(cause.message);
+}
+
+export type ReplyChunk = { text?: string; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } };
+
+function tooSlow(message: string): Error {
+  const error = new Error("AiRequestFailed", { cause: Object.assign(new Error(message), { status: 504 }) }) as Error & { step: string };
+  error.step = "generate";
+  return error;
+}
+
+/**
+ * Reads a streamed reply. If the first piece does not arrive within firstChunkMs, or the whole
+ * reply within totalMs, the request is cancelled and a busy (504) error is thrown, so the caller
+ * moves to the next model at once.
+ */
+export async function readReplyStream(
+  open: (signal: AbortSignal) => Promise<AsyncIterable<ReplyChunk>>,
+  limits: { firstChunkMs: number; totalMs: number },
+): Promise<{ text: string; usage: AiUsage }> {
+  const controller = new AbortController();
+  let gotFirst = false;
+  let timedOut: Error | null = null;
+  let wake: (() => void) | null = null;
+  const stop = (message: string) => {
+    timedOut = tooSlow(message);
+    controller.abort();
+    wake?.();
+  };
+  const firstTimer = setTimeout(() => {
+    if (!gotFirst) stop(`No reply within ${limits.firstChunkMs / 1000} s; trying the next model.`);
+  }, limits.firstChunkMs);
+  const totalTimer = setTimeout(() => stop(`Reply not finished within ${limits.totalMs / 1000} s.`), limits.totalMs);
+  const timeout = new Promise<never>((_, reject) => {
+    wake = () => reject(timedOut);
+  });
+  timeout.catch(() => undefined);
+
+  let text = "";
+  const usage: AiUsage = { inputTokens: 0, outputTokens: 0 };
+  try {
+    const stream = await Promise.race([open(controller.signal), timeout]);
+    const iterator = stream[Symbol.asyncIterator]();
+    for (;;) {
+      const next = await Promise.race([iterator.next(), timeout]);
+      if (next.done) break;
+      gotFirst = true;
+      text += next.value.text ?? "";
+      const meta = next.value.usageMetadata;
+      if (meta) usage.inputTokens = meta.promptTokenCount ?? usage.inputTokens;
+      if (meta) usage.outputTokens = meta.candidatesTokenCount ?? usage.outputTokens;
+    }
+    return { text, usage };
+  } catch (error) {
+    throw timedOut ?? error;
+  } finally {
+    clearTimeout(firstTimer);
+    clearTimeout(totalTimer);
+  }
 }
 
 /** Calls with each model in turn, moving on only while the model is busy. */

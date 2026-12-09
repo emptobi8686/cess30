@@ -63,12 +63,18 @@ use what is sent to improve its products; on the paid tier it does not.
    - `GEMINI_MODEL`: the Gemini model to use (there is no built-in default on purpose; choose a
      current model that accepts PDF input and JSON output).
    - optional `GEMINI_FALLBACK_MODEL`: a second model, used only when Google says the main model is
-     busy (503 "high demand" or 429). Must also accept PDF input and JSON output.
+     busy or failing (429, 500, 503, or too slow). Must also accept PDF input and JSON output.
    - optional `AI_DAILY_JOB_LIMIT` (whole number; default 40).
 
-   When Google is busy, a job waits 3 minutes and tries again without using one of its 3 tries; after
-   2 hours of busy replies it stops with "Google's AI was busy for too long." Each model reply is given
-   up after 150 seconds so a slow reply cannot freeze the job.
+   Replies are streamed. A model moves straight on to the backup (no waiting between them) when Google
+   answers 429, 500 or 503, or when no reply starts within 45 seconds (chapter lists) or 90 seconds
+   (questions and flashcards; the model reads the pages and thinks before it writes). One model is
+   given at most 150 seconds and both together 230 seconds, inside the 300-second function limit.
+   If every model is busy, the job waits 3 minutes and tries again without using one of its 3 tries;
+   after 2 hours of busy replies it stops with "Google's AI was busy for too long."
+   Fixed instructions go in the model's system instruction. Chapter lists ask for a small thinking
+   budget (faster); questions keep the model's normal thinking so answers stay correct. A model that
+   does not accept a thinking budget is asked again without one.
    Then redeploy.
 4. **Schedule the worker:** run `supabase/schedule_ai_jobs.sql` in the Supabase SQL editor. It uses the
    same Vault secrets as the notifications job.
