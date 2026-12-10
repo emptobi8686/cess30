@@ -196,6 +196,9 @@ export type Quest = {
   /** Legacy course-rep level tag (P7); audiences (quest_audiences) decide visibility since E5. */
   level_code: string | null;
   quest_audiences?: Array<{ audience_kind: string; level_code: string | null; course_id: string | null; offering_id: string | null }>;
+  /** Picture or PDF attached by the quest maker (062); absent before that migration. */
+  attachment_path?: string | null;
+  attachment_name?: string | null;
   created_by: string;
   created_at: string;
   updated_at: string;

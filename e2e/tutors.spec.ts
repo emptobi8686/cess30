@@ -79,8 +79,7 @@ test.describe("Tutor Studio uploads", () => {
     await expect(tutor.getByText(/^3 pages/)).toBeVisible();
     await tutor.getByLabel("Title").fill("Beam deflection notes (e2e)");
     await tutor.getByLabel("Topic").fill("Beams");
-    await tutor.getByLabel("Target").selectOption("300");
-    await tutor.getByRole("button", { name: "Add", exact: true }).click();
+    await tutor.getByTestId("audience-picker").getByRole("button", { name: "Level 300" }).click();
     await tutor.getByRole("button", { name: "Upload as draft" }).click();
     await expect(tutor.getByText("Uploaded and checked.")).toBeVisible({ timeout: 30_000 });
     await expect(tutor.getByText("Lecture notes · 3 pages")).toBeVisible();
@@ -138,8 +137,7 @@ test.describe("Tutor Studio uploads", () => {
 
     await tutor.getByLabel("Title").fill("Levelling board notes (e2e)");
     await tutor.getByLabel("Topic").fill("Levelling");
-    await tutor.getByLabel("Target").selectOption("300");
-    await tutor.getByRole("button", { name: "Add", exact: true }).click();
+    await tutor.getByTestId("audience-picker").getByRole("button", { name: "Level 300" }).click();
     await tutor.getByRole("button", { name: "Upload as draft" }).click();
     await expect(tutor.getByText("Uploaded and checked.")).toBeVisible({ timeout: 30_000 });
     await expect(tutor.getByText("Lecture notes · 2 images")).toBeVisible();

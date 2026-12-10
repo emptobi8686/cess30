@@ -13,9 +13,9 @@ async function uploadPdf(page: Page, title: string, opts: { sourceOnly?: boolean
   await expect(page.getByText(/^3 pages/)).toBeVisible();
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Topic").fill("Soil mechanics");
-  await expect(page.getByLabel("Make practice questions and flashcards with AI")).toBeChecked();
-  await expect(page.getByText(/^The file is sent to Google Gemini to make questions and flashcards\./)).toBeVisible();
-  if (opts.sourceOnly) await page.getByLabel("Source only: students never see this file").check();
+  await expect(page.getByLabel("Make practice questions and flashcards from this PDF")).toBeChecked();
+  await expect(page.getByText(/^The PDF is sent to Google Gemini to write them\./)).toBeVisible();
+  if (opts.sourceOnly) await page.getByLabel("Hide the PDF itself").check();
   if (opts.level) await page.getByLabel("Level", { exact: true }).selectOption(opts.level);
   await page.getByRole("button", { name: "Upload as draft" }).click();
   await expect(page.getByText("Uploaded and checked.")).toBeVisible({ timeout: 30_000 });
@@ -108,9 +108,7 @@ test.describe("study aids (AI, phases 1–2)", () => {
     // checks above need a material without that audience. The admin cannot approve their own
     // upload, so Paula (course rep for level 200) reviews it before the admin publishes.
     await tutor.goto(`/admin/tutorials/${id}`);
-    await tutor.getByLabel("Add audience").selectOption("level");
-    await tutor.getByLabel("Target").selectOption("200");
-    await tutor.getByRole("button", { name: "Add", exact: true }).click();
+    await tutor.getByTestId("audience-picker").getByRole("button", { name: "Level 200" }).click();
     // The picker says how many verified students the audience reaches (Paula is one of them).
     await expect(tutor.getByTestId("audience-reach")).toHaveText(/^Reaches \d+ verified students?\.$/);
     await tutor.getByRole("button", { name: "Save details" }).click();

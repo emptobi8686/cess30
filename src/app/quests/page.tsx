@@ -10,6 +10,8 @@ import {
 } from "@/features/quests/queries";
 import { formatTimestamp } from "@/lib/dates";
 import { SubmitEvidenceDialog } from "./_components/submit-evidence-dialog";
+import { FilePreview } from "@/components/shared/file-preview";
+import { fileKindOf } from "@/features/quests/quest-file";
 import { CancelSubmissionButton } from "./_components/cancel-submission-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, Clock } from "lucide-react";
@@ -112,9 +114,16 @@ export default async function QuestsPage() {
                     {latest ? statusBadge(latest.status) : null}
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <p className="text-sm text-muted-foreground line-clamp-2">
+                    <p className="text-sm text-muted-foreground line-clamp-3">
                       {quest.description}
                     </p>
+                    {(() => {
+                      const kind = fileKindOf(quest.attachment_path);
+                      return kind ? (
+                        <FilePreview href={`/api/quests/files/${quest.id}`} kind={kind} name={quest.attachment_name ?? "Attachment"}
+                          label={`File for ${quest.title}`} />
+                      ) : null;
+                    })()}
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1">
                         <Trophy className="h-3 w-3 text-muted-foreground" aria-hidden />
@@ -150,9 +159,20 @@ export default async function QuestsPage() {
 
                     <div className="border-t border-border/60 pt-3">
                       {step === "waiting" && latest ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs text-muted-foreground">Waiting for review.</span>
-                          <CancelSubmissionButton submissionId={latest.id} />
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs text-muted-foreground">Waiting for review.</span>
+                            <CancelSubmissionButton submissionId={latest.id} />
+                          </div>
+                          {(() => {
+                            const kind = fileKindOf(latest.evidence_path);
+                            return kind ? (
+                              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <FilePreview href={`/api/quests/evidence/${latest.id}`} kind={kind} name="Your proof" label="Your proof" size="sm" />
+                                You sent this.
+                              </div>
+                            ) : null;
+                          })()}
                         </div>
                       ) : step === "done" ? (
                         <p className="text-xs font-medium text-primary">Completed. XP added to your total.</p>

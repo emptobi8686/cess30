@@ -12,9 +12,12 @@ import { IDLE_ACTION_STATE } from "@/lib/action-state";
 import { utcIsoToLagosDateTimeLocal } from "@/lib/dates";
 import type { Quest } from "@/types";
 import { FormStatus } from "./form-status";
+import { QuestFileField, withQuestFile } from "./quest-file-field";
+
+const updateWithFile = withQuestFile(updateQuestAction);
 
 export function QuestEditForm({ quest }: { quest: Quest }) {
-  const [state, action, pending] = useActionState(updateQuestAction, IDLE_ACTION_STATE);
+  const [state, action, pending] = useActionState(updateWithFile, IDLE_ACTION_STATE);
   const id = (field: string) => `quest-${quest.id}-${field}`;
 
   return (
@@ -35,6 +38,10 @@ export function QuestEditForm({ quest }: { quest: Quest }) {
       <div className="space-y-1.5">
         <Label htmlFor={id("due")}>Due date (Lagos time)</Label>
         <Input id={id("due")} type="datetime-local" name="due_date" defaultValue={utcIsoToLagosDateTimeLocal(quest.due_date)} />
+      </div>
+      <div className="sm:col-span-2">
+        <QuestFileField key={`${quest.attachment_path ?? "none"}`} id={id("file")}
+          current={{ questId: quest.id, path: quest.attachment_path, name: quest.attachment_name }} />
       </div>
       <div className="sm:col-span-2"><AudiencePicker name="audiences" id={id("audience")} defaultValue={toAudienceInputs(quest.quest_audiences)} /></div>
       <div className="flex items-center gap-2 self-end">
