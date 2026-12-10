@@ -186,20 +186,18 @@ export type AiFormSettings = { enabled: boolean; sourceOnly: boolean } | null;
 
 function AiFields({ ai }: { ai: NonNullable<AiFormSettings> }) {
   return (
-    <fieldset className="space-y-2 rounded-md border border-border p-3">
-      <legend className="px-1 text-sm font-medium">Study aids</legend>
+    <fieldset className="space-y-2 rounded-lg border border-border/70 p-3 sm:p-4">
+      <legend className="px-1 text-sm font-semibold">Practice questions</legend>
       <input type="hidden" name="ai_fields" value="1" />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="ai_enabled" defaultChecked={ai.enabled} className="h-4 w-4" />
-        Make practice questions and flashcards with AI
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="ai_enabled" defaultChecked={ai.enabled} className="mt-0.5 h-4 w-4" />
+        <span>Make practice questions and flashcards from this PDF <span className="text-muted-foreground">(AI, you can edit them)</span></span>
       </label>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="ai_source_only" defaultChecked={ai.sourceOnly} className="h-4 w-4" />
-        Source only: students never see this file
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="ai_source_only" defaultChecked={ai.sourceOnly} className="mt-0.5 h-4 w-4" />
+        <span>Hide the PDF itself <span className="text-muted-foreground">(students only get the questions)</span></span>
       </label>
-      <p className="text-xs text-muted-foreground">
-        The file is sent to Google Gemini to make questions and flashcards. Students get them once you publish this material. You can edit or remove any of them.
-      </p>
+      <p className="text-xs text-muted-foreground">The PDF is sent to Google Gemini to write them. Students get them when you publish.</p>
     </fieldset>
   );
 }
@@ -209,55 +207,65 @@ function DetailsFields({ kind, tutorial, courses, ai = null }: {
 }) {
   const { isAdmin } = useStaffAccess();
   const levels = useTutorialLevels();
+  const hasExtras = Boolean(tutorial?.description || tutorial?.learning_objectives.length || tutorial?.allow_download === false);
   return (
     <>
       <input type="hidden" name="content_type" value={contentTypeFor(kind)} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="mf-title">Title</Label>
-          <Input id="mf-title" name="title" required minLength={3} maxLength={160} defaultValue={tutorial?.title ?? ""} />
-        </div>
-        {kind !== "video_file" ? (
+      <fieldset className="space-y-3">
+        <legend className="mb-1 text-sm font-semibold">About it</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="mf-title">Title</Label>
+            <Input id="mf-title" name="title" required minLength={3} maxLength={160} defaultValue={tutorial?.title ?? ""} placeholder="e.g. Shear force and bending moment" />
+          </div>
           <div className="space-y-1.5">
-            <Label htmlFor="mf-kind">{kind === "pdf" ? "Kind of PDF" : "Kind of material"}</Label>
-            <select id="mf-kind" name="material_kind" required defaultValue={tutorial?.material_kind ?? "lecture_notes"} className={SELECT}>
-              {(Object.keys(MATERIAL_KIND_LABELS) as MaterialKind[]).map((k) => <option key={k} value={k}>{k === "other" ? "Other" : MATERIAL_KIND_LABELS[k]}</option>)}
+            <Label htmlFor="mf-topic">Topic</Label>
+            <Input id="mf-topic" name="topic" required minLength={2} maxLength={80} defaultValue={tutorial?.topic ?? ""} placeholder="e.g. Beams" />
+          </div>
+          {kind !== "video_file" ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="mf-kind">What is it?</Label>
+              <select id="mf-kind" name="material_kind" required defaultValue={tutorial?.material_kind ?? "lecture_notes"} className={SELECT}>
+                {(Object.keys(MATERIAL_KIND_LABELS) as MaterialKind[]).map((k) => <option key={k} value={k}>{k === "other" ? "Other" : MATERIAL_KIND_LABELS[k]}</option>)}
+              </select>
+            </div>
+          ) : null}
+          <div className="space-y-1.5">
+            <Label htmlFor="mf-level">Level</Label>
+            <select id="mf-level" name="level_code" defaultValue={tutorial?.level_code ?? levels[0] ?? ""} className={SELECT}>
+              {isAdmin ? <option value="">Any</option> : null}
+              {levels.map((l) => <option key={l} value={l}>Level {l}</option>)}
             </select>
           </div>
-        ) : null}
-        <div className="space-y-1.5">
-          <Label htmlFor="mf-topic">Topic</Label>
-          <Input id="mf-topic" name="topic" required minLength={2} maxLength={80} defaultValue={tutorial?.topic ?? ""} placeholder="e.g. Beams" />
+          <div className="space-y-1.5">
+            <Label htmlFor="mf-course">Course (optional)</Label>
+            <select id="mf-course" name="course_id" defaultValue={tutorial?.course_id ?? ""} className={SELECT}>
+              <option value="">None</option>
+              {courses.filter((c) => levels.includes(c.level)).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="mf-course">Course (optional)</Label>
-          <select id="mf-course" name="course_id" defaultValue={tutorial?.course_id ?? ""} className={SELECT}>
-            <option value="">None</option>
-            {courses.filter((c) => levels.includes(c.level)).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
+        <p className="text-xs text-muted-foreground">Level and course only sort it on the Tutorials page. Who can open it is set below.</p>
+      </fieldset>
+      <details className="group rounded-lg border border-border/70 p-3 sm:p-4" open={hasExtras || undefined}>
+        <summary className="cursor-pointer text-sm font-semibold marker:text-muted-foreground">More options <span className="font-normal text-muted-foreground">(optional)</span></summary>
+        <div className="mt-3 space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="mf-description">Short description</Label>
+            <Textarea id="mf-description" name="description" maxLength={2000} defaultValue={tutorial?.description ?? ""} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mf-objectives">What students will learn (one per line, up to 8)</Label>
+            <Textarea id="mf-objectives" name="learning_objectives" defaultValue={tutorial?.learning_objectives.join("\n") ?? ""} />
+          </div>
+          {kind !== "video_file" ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="allow_download" defaultChecked={tutorial?.allow_download ?? true} className="h-4 w-4" />
+              {kind === "pdf" ? "Students may download this PDF" : "Students may download these images"}
+            </label>
+          ) : null}
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="mf-level">Level</Label>
-          <select id="mf-level" name="level_code" defaultValue={tutorial?.level_code ?? levels[0] ?? ""} className={SELECT}>
-            {isAdmin ? <option value="">Any</option> : null}
-            {levels.map((l) => <option key={l} value={l}>Level {l}</option>)}
-          </select>
-        </div>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="mf-description">Description (optional)</Label>
-        <Textarea id="mf-description" name="description" maxLength={2000} defaultValue={tutorial?.description ?? ""} />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="mf-objectives">What students will learn (optional: one per line, up to 8)</Label>
-        <Textarea id="mf-objectives" name="learning_objectives" defaultValue={tutorial?.learning_objectives.join("\n") ?? ""} />
-      </div>
-      {kind !== "video_file" ? (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="allow_download" defaultChecked={tutorial?.allow_download ?? true} className="h-4 w-4" />
-          {kind === "pdf" ? "Students may download this PDF" : "Students may download these images"}
-        </label>
-      ) : null}
+      </details>
       {kind === "pdf" && ai ? <AiFields ai={ai} /> : null}
       <AudiencePicker name="audiences" id="mf-audience" levels={levels} defaultValue={toAudienceInputs(tutorial?.tutorial_audiences)} />
     </>

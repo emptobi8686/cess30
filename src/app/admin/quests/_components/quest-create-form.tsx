@@ -9,9 +9,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { createQuestAction } from "@/features/quests/actions";
 import { IDLE_ACTION_STATE } from "@/lib/action-state";
 import { FormStatus } from "./form-status";
+import { QuestFileField, withQuestFile } from "./quest-file-field";
+
+const createWithFile = withQuestFile(createQuestAction);
 
 export function QuestCreateForm() {
-  const [state, action, pending] = useActionState(createQuestAction, IDLE_ACTION_STATE);
+  const [state, action, pending] = useActionState(createWithFile, IDLE_ACTION_STATE);
 
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
@@ -31,6 +34,10 @@ export function QuestCreateForm() {
         <Label htmlFor="new-quest-due">Due date (Lagos time, optional)</Label>
         <Input id="new-quest-due" type="datetime-local" name="due_date" />
       </div>
+      <div className="sm:col-span-2">
+        {/* A new key after each created quest clears the chosen file. */}
+        <QuestFileField key={state.status === "success" ? state.message : "new"} id="new-quest-file" />
+      </div>
       <div className="sm:col-span-2"><AudiencePicker name="audiences" id="new-quest-audience" /></div>
       <div className="flex items-center gap-2">
         <input id="new-quest-active" type="checkbox" name="is_active" defaultChecked />
@@ -38,7 +45,7 @@ export function QuestCreateForm() {
       </div>
       <div className="space-y-2 sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {pending ? "Creating…" : "Create quest"}
+          {pending ? "Saving…" : "Create quest"}
         </Button>
         <FormStatus state={state} />
       </div>

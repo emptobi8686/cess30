@@ -33,9 +33,7 @@ test.describe("course representatives (E6)", () => {
     const dialog = rep.getByRole("dialog");
     await dialog.getByLabel("Title").fill("Level 200 lab moved (e2e)");
     await dialog.getByLabel("Content").fill("The surveying lab now holds in LT2 on Friday.");
-    await dialog.getByLabel("Add audience").selectOption("level");
-    await dialog.getByLabel("Target").selectOption("200");
-    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await dialog.getByTestId("audience-picker").getByRole("button", { name: "Level 200" }).click();
     await dialog.getByRole("button", { name: "Publish now" }).click();
     await expect(dialog).toBeHidden();
     const row = rep.getByRole("row").filter({ hasText: "Level 200 lab moved (e2e)" });

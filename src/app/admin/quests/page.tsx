@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, ExternalLink, Paperclip } from "lucide-react";
+import { ArrowLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { AdminShell } from "@/components/shared/admin-shell";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +10,8 @@ import { QuestCreateForm } from "./_components/quest-create-form";
 import { QuestEditForm } from "./_components/quest-edit-form";
 import { DeleteQuestButton } from "./_components/delete-quest-button";
 import { SubmissionReview } from "./_components/submission-review";
+import { FilePreview } from "@/components/shared/file-preview";
+import { fileKindOf } from "@/features/quests/quest-file";
 import {
   getAllQuestsAdmin,
   getAllQuestSubmissionsAdmin,
@@ -232,18 +234,14 @@ export default async function AdminQuestsPage({
                             <div className="font-medium">{quest?.title ?? "Unknown quest"}</div>
                           </td>
                           <td className="px-2 py-3 max-w-xs">
-                            {submission.evidence_path ? (
-                              <a
-                                href={`/api/quests/evidence/${submission.id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mb-1 inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
-                              >
-                                <Paperclip className="h-3 w-3" aria-hidden />
-                                View uploaded file
-                                <span className="sr-only">(opens in a new tab)</span>
-                              </a>
-                            ) : null}
+                            {(() => {
+                              const kind = fileKindOf(submission.evidence_path);
+                              const who = studentNameById.get(submission.student_id) || "Student";
+                              return kind ? (
+                                <FilePreview href={`/api/quests/evidence/${submission.id}`} kind={kind}
+                                  name={kind === "pdf" ? "Proof (PDF)" : "Proof photo"} label={`${who}'s proof`} className="mb-2" />
+                              ) : null;
+                            })()}
                             {submission.evidence_url ? (() => {
                               const href = toSafeExternalHref(submission.evidence_url);
                               return href ? (
